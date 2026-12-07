@@ -1,0 +1,10 @@
+.nav-item{text-decoration:none}
+img{max-width:100%}
+
+/* Chi tiết KOC (trong file gốc được chèn kèm modal) */
+.info-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}
+.info-row:last-child{border:none}
+.info-row span{color:var(--fg2)}
+.info-row strong{text-align:right;max-width:60%}
+.ch-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)}
+.ch-row:last-child{border:none}

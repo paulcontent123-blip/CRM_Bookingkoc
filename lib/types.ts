@@ -1,0 +1,85 @@
+export type Platform = 'tiktok' | 'threads' | 'instagram' | 'youtube' | 'facebook';
+
+export interface Channel {
+  platform: string;
+  link?: string | null;
+  handle?: string | null;
+  followers?: number | null;
+  cast_tt?: number | null;
+  cast_hd?: number | null;
+}
+
+export interface Koc {
+  id: string;
+  name: string;
+  channels?: Channel[];
+  koc_type?: string;
+  category?: string | null;
+  region?: string | null;
+  tinh_thanh?: string;
+  flight_schedule?: string;
+  campaign_name?: string;
+  status?: string;
+  followers?: number | null;
+  cast_tt?: number | null;
+  cast_hd?: number | null;
+  platform_link?: string | null;
+  platform_type?: string;
+  phone?: string | null;
+  contact?: string;
+  email?: string | null;
+  notes?: string | null;
+  bank_info?: string | null;
+  bank_account?: string;
+  bank_holder?: string;
+  bank_branch?: string;
+  tax_id?: string;
+  tags?: string[];
+  source_sheets?: string[] | string;
+  campaigns?: string[];
+  total_campaigns?: number;
+  campaign_names?: string[];
+}
+
+export interface Campaign {
+  id: string;
+  name: string;
+  brand_name?: string;
+  status?: string;
+  total_budget?: number;
+  koc_count?: number;
+  start_date?: string;
+  end_date?: string;
+  notes?: string;
+}
+
+export interface KocFilters {
+  search: string;
+  platform: string;
+  status: string;
+  type: string;
+  category: string;
+  page: number;
+  view: 'table' | 'grid';
+}
+
+export interface KocStats {
+  total: number;
+  active: number;
+  blacklisted: number;
+  withBank: number;
+  modelShooting: number;
+  standardFollowers: number;
+  byType: Record<string, number>;
+  byRegion: Record<string, number>;
+}
+
+export interface KocCampaignList {
+  name: string;
+  items: { name: string; camp: { name: string; brand_name: string | null; status: string } | null }[];
+}
+
+export interface CampaignMember {
+  cast_amount: number | null;
+  koc: { id: string; name: string; platform_link: string | null; koc_type: string; status: string };
+}

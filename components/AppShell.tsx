@@ -1,0 +1,86 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { useCrm } from './CrmProvider';
+
+const NAV = [
+  { section: 'Tổng quan', items: [{ href: '/dashboard', icon: '📊', label: 'Dashboard' }] },
+  { section: 'KOC / KOL', items: [{ href: '/koc', icon: '👥', label: 'Database KOC' }] },
+  { section: 'Campaigns', items: [{ href: '/campaigns', icon: '🤝', label: 'Campaigns & Brand' }] },
+  { section: 'Tài liệu', items: [{ href: '/docs', icon: '📄', label: 'Hợp đồng & BBNT' }, { href: '/templates', icon: '📝', label: 'Templates' }] },
+  { section: 'Hệ thống', items: [{ href: '/import', icon: '☁️', label: 'Đồng bộ Drive' }, { href: '/settings', icon: '⚙️', label: 'Cài đặt & Supabase' }] },
+];
+
+export default function AppShell({ children }: { children: React.ReactNode }) {
+  const { ready, user, logout, filters, setFilters, closeModal } = useCrm();
+  const pathname = usePathname();
+  const router = useRouter();
+  const [collapsed, setCollapsed] = useState(false);
+  const [query, setQuery] = useState('');
+
+  useEffect(() => {
+    if (ready && !user) router.replace('/login');
+  }, [ready, user, router]);
+
+  useEffect(() => { closeModal(); }, [pathname, closeModal]);
+
+  // Mục Hệ thống chỉ dành cho quyền Admin (API cũng kiểm tra lại).
+  const forbidden = user?.role !== 'admin' && (pathname === '/settings' || pathname === '/import');
+  useEffect(() => {
+    if (user && forbidden) router.replace('/dashboard');
+  }, [user, forbidden, router]);
+
+  if (!ready || !user || forbidden) return null;
+  const nav = user.role === 'admin' ? NAV : NAV.filter((g) => g.section !== 'Hệ thống');
+
+  const title = pathname === '/analytics' ? 'Analytics' : NAV.flatMap((g) => g.items).find((i) => i.href === pathname)?.label;
+
+  function globalSearch(q: string) {
+    setQuery(q);
+    if (q.length < 2) {
+      if (!q && filters.search) setFilters({ search: '', page: 1 });
+      return;
+    }
+    setFilters({ search: q, page: 1 });
+    if (pathname !== '/koc') router.push('/koc');
+  }
+
+  return (
+    <div id="app">
+      <nav id="sidebar" className={collapsed ? 'collapsed' : ''}>
+        <div className="sidebar-header">
+          <div className="sidebar-logo">B</div>
+          <div className="sidebar-title">BookingKOC <span>VEA Group v4</span></div>
+        </div>
+        <div className="sidebar-nav">
+          {nav.map((group) => (
+            <div key={group.section}>
+              <div className="nav-section">{group.section}</div>
+              {group.items.map((item) => (
+                <Link key={item.href} href={item.href} className={`nav-item${pathname === item.href ? ' active' : ''}`}>
+                  <span className="icon">{item.icon}</span>
+                  <span>{item.label}</span>
+                </Link>
+              ))}
+            </div>
+          ))}
+        </div>
+      </nav>
+      <div id="main">
+        <div id="topbar">
+          <button className="btn btn-ghost btn-sm" style={{ padding: '5px 8px' }} onClick={() => setCollapsed((c) => !c)}>☰</button>
+          <div className="topbar-title">{title}</div>
+          <div className="topbar-search">
+            <span style={{ color: 'var(--fg3)', fontSize: 13 }}>🔍</span>
+            <input type="text" placeholder="Tìm KOC, nhãn hàng..." value={query} onChange={(e) => globalSearch(e.target.value)} />
+          </div>
+          <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#10b981', flexShrink: 0 }} title={`Đã đăng nhập: ${user.email}`} />
+          <div className="avatar" title="Đăng xuất" onClick={() => confirm('Đăng xuất?') && logout()}>{user.name.slice(0, 3).toUpperCase()}</div>
+        </div>
+        <div id="content">{children}</div>
+      </div>
+    </div>
+  );
+}

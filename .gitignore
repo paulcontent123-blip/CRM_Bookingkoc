@@ -1,0 +1,10 @@
+node_modules
+.next
+.env
+.env*.local
+!.env.example
+*.tsbuildinfo
+next-env.d.ts
+# Dữ liệu thật (SĐT, STK ngân hàng) - không commit
+/data
+*.html

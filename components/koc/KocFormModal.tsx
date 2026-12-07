@@ -1,0 +1,156 @@
+'use client';
+
+import { useState } from 'react';
+import { useCrm } from '@/components/CrmProvider';
+import Modal from '@/components/Modal';
+import { CATEGORIES, PLATFORMS, REGIONS, SPECIAL_TYPES } from '@/lib/constants';
+import { errorText, send } from '@/lib/api-client';
+import { normalizePlatformUrl, parseFollowers } from '@/lib/format';
+import type { Channel, Koc } from '@/lib/types';
+
+interface Row { key: number; platform: string; link: string; cast_tt: string; cast_hd: string; origin?: Channel }
+
+const toRow = (c: Channel, key: number): Row => ({ key, platform: c.platform || 'tiktok', link: c.link || c.handle || '', cast_tt: String(c.cast_tt || ''), cast_hd: String(c.cast_hd || ''), origin: c });
+const emptyRow = (key: number): Row => ({ key, platform: 'tiktok', link: '', cast_tt: '', cast_hd: '' });
+
+/** Giữ lại giá trị cũ không có trong danh sách để lưu không làm mất dữ liệu. */
+const withCurrent = (options: string[], current: string) => (current && !options.includes(current) ? [current, ...options] : options);
+
+/** Có koc là sửa, không có là thêm mới. */
+export default function KocFormModal({ koc }: { koc?: Koc }) {
+  const { kocChanged, closeModal, openModal, toast } = useCrm();
+  const [busy, setBusy] = useState(false);
+  const isEdit = Boolean(koc);
+
+  const [form, setForm] = useState(() => ({
+    name: koc?.name || '',
+    koc_type: koc && SPECIAL_TYPES.includes(koc.koc_type || '') ? koc.koc_type! : 'influencer',
+    region: koc ? koc.region || '' : 'HCM',
+    category: koc?.category || '',
+    status: koc?.status || 'active',
+    followers: String(koc?.followers || ''),
+    phone: koc?.phone || '',
+    bank_info: koc?.bank_info || '',
+    notes: koc?.notes || '',
+  }));
+  const [rows, setRows] = useState<Row[]>(() => {
+    if (!koc) return [emptyRow(0)];
+    const chs = koc.channels?.length ? koc.channels : [{ platform: koc.platform_type || 'tiktok', link: koc.platform_link, cast_tt: koc.cast_tt, cast_hd: koc.cast_hd }];
+    return chs.map(toRow);
+  });
+  const [nextKey, setNextKey] = useState(rows.length);
+
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const setRow = (key: number, patch: Partial<Row>) => setRows((list) => list.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  const reset = () => openModal(<KocFormModal key={Date.now()} />);
+
+  async function save() {
+    const name = form.name.trim();
+    if (!name) return toast(isEdit ? '⚠️ Cần nhập tên KOC' : '⚠️ Nhập tên KOC', 'red');
+    const channels: Channel[] = rows
+      .filter((r) => r.link.trim())
+      .map((r) => ({ ...r.origin, platform: r.platform, link: normalizePlatformUrl(r.link), cast_tt: parseInt(r.cast_tt) || null, cast_hd: parseInt(r.cast_hd) || null }));
+    if (!isEdit && !channels.length) return toast('⚠️ Cần ít nhất 1 kênh có link', 'red');
+
+    const first = channels[0];
+    const data: Partial<Koc> & { name: string } = {
+      ...form,
+      name,
+      followers: parseFollowers(form.followers),
+      channels,
+      ...(first && { platform_link: first.link, platform_type: first.platform, cast_tt: first.cast_tt, cast_hd: first.cast_hd }),
+    };
+    // Không đổi loại nếu chỉ thuộc nhóm Influencer (booking, historical...).
+    if (koc && form.koc_type === 'influencer' && !SPECIAL_TYPES.includes(koc.koc_type || '')) data.koc_type = koc.koc_type;
+    if (koc && form.bank_info !== (koc.bank_info || '')) data.bank_account = form.bank_info;
+
+    setBusy(true);
+    try {
+      if (koc) await send('PATCH', `/koc/${koc.id}`, data);
+      else await send('POST', '/koc', data);
+      toast(koc ? `✅ Đã lưu ${name}` : `✅ Đã lưu KOC: ${name}`, 'green');
+      kocChanged();
+      if (koc) closeModal();
+      else reset(); // mở form trống để nhập tiếp
+    } catch (e) {
+      toast(errorText(e), 'red');
+      setBusy(false);
+    }
+  }
+
+  const chStyle = { display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8, background: 'var(--bg-alt)', border: '1px solid var(--border)', borderRadius: 8, padding: '8px 10px', flexWrap: 'wrap' as const };
+
+  return (
+    <Modal
+      title={koc ? `✏️ Sửa — ${koc.name}` : '➕ Thêm KOC mới'}
+      footer={
+        <>
+          {!isEdit && <button className="btn btn-ghost btn-sm" onClick={reset}>↺ Xóa form</button>}
+          <button className="btn btn-ghost btn-sm" onClick={closeModal}>Hủy</button>
+          <button className="btn btn-primary btn-sm" disabled={busy} onClick={save}>💾 {isEdit ? 'Lưu' : 'Lưu KOC'}</button>
+        </>
+      }
+    >
+      <div className="form-grid">
+        <div className="form-group form-full"><label>Tên KOC/KOL *</label><input value={form.name} onChange={set('name')} placeholder="Tên hiển thị trên platform" /></div>
+        <div className="form-group"><label>Loại KOC</label>
+          <select value={form.koc_type} onChange={set('koc_type')}>
+            <option value="influencer">⭐ Influencer</option>
+            <option value="seeding">🌿 Seeding</option>
+            <option value="freecast">💜 Freecast Affiliate</option>
+            <option value="foreign">✈️ Foreign KOC</option>
+            <option value="livestream">📡 Livestream</option>
+            <option value="model">👑 Hoa hậu/Model</option>
+          </select>
+        </div>
+        <div className="form-group"><label>Khu vực</label>
+          <select value={form.region} onChange={set('region')}>
+            {isEdit && <option value="">—</option>}
+            {withCurrent(REGIONS, form.region).map((r) => <option key={r} value={r}>{r}</option>)}
+          </select>
+        </div>
+        {isEdit && (
+          <div className="form-group"><label>Trạng thái</label>
+            <select value={form.status} onChange={set('status')}>
+              <option value="active">✅ Active</option>
+              <option value="pending">⏳ Pending</option>
+              <option value="data_only">📋 Data only</option>
+              <option value="blacklisted">🚫 Blacklist</option>
+            </select>
+          </div>
+        )}
+        <div className="form-group"><label>Danh mục / Tag</label>
+          <select value={form.category} onChange={set('category')}>
+            <option value="">— Không phân loại</option>
+            {withCurrent(CATEGORIES, form.category).map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </div>
+        <div className="form-group"><label>Followers (kênh chính)</label><input type="number" value={form.followers} onChange={set('followers')} placeholder="VD: 150000" /></div>
+        <div className="form-group"><label>SĐT / Liên hệ</label><input value={form.phone} onChange={set('phone')} placeholder="SĐT hoặc Telegram" /></div>
+      </div>
+
+      <div style={{ margin: '10px 0 6px' }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--fg2)', textTransform: 'uppercase', marginBottom: 8 }}>
+          Kênh &amp; Link — <span style={{ fontWeight: 400, textTransform: 'none' }}>mỗi dòng = 1 kênh</span>
+        </div>
+        {rows.map((r) => (
+          <div key={r.key} style={chStyle}>
+            <select value={r.platform} style={{ width: 120 }} onChange={(e) => setRow(r.key, { platform: e.target.value })}>
+              {PLATFORMS.map((p) => <option key={p} value={p}>{p}</option>)}
+            </select>
+            <input value={r.link} placeholder="Link kênh" style={{ flex: 1, minWidth: 140, width: 'auto' }} onChange={(e) => setRow(r.key, { link: e.target.value })} />
+            <input type="number" value={r.cast_tt} placeholder="Cast TT" style={{ width: 100 }} onChange={(e) => setRow(r.key, { cast_tt: e.target.value })} />
+            <input type="number" value={r.cast_hd} placeholder="Cast HĐ" style={{ width: 100 }} onChange={(e) => setRow(r.key, { cast_hd: e.target.value })} />
+            <button title="Xóa kênh" style={{ background: 'none', color: 'var(--red)', fontSize: 16, padding: '0 4px' }} onClick={() => setRows((l) => l.filter((x) => x.key !== r.key))}>✕</button>
+          </div>
+        ))}
+        <button className="btn btn-ghost btn-sm" style={{ marginTop: 6 }} onClick={() => { setRows((l) => [...l, emptyRow(nextKey)]); setNextKey((n) => n + 1); }}>➕ Thêm kênh</button>
+      </div>
+
+      <div className="form-grid" style={{ marginTop: 10 }}>
+        <div className="form-group form-full"><label>STK Ngân hàng (không ghi CCCD)</label><input value={form.bank_info} onChange={set('bank_info')} placeholder="Số TK - Tên NH - Chủ TK" /></div>
+        <div className="form-group form-full"><label>Ghi chú</label><textarea value={form.notes} onChange={set('notes')} placeholder="Thông tin thêm, lịch sử hợp tác..." /></div>
+      </div>
+    </Modal>
+  );
+}

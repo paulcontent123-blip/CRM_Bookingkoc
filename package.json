@@ -1,0 +1,39 @@
+{
+  "name": "crm-bookingkoc",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BookingKOC CRM - VEA Group (Next.js 15)",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "extract:html": "node scripts/extract-from-html.mjs",
+    "db:migrate": "node --env-file=.env scripts/migrate.mjs",
+    "create:admin": "node --env-file=.env scripts/create-admin.mjs",
+    "import:data": "node --env-file=.env scripts/import-demo-data.mjs",
+    "normalize": "node --env-file=.env scripts/normalize-data.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "bcryptjs": "^2.4.3",
+    "cloudinary": "^2.11.0",
+    "jose": "^6.2.19",
+    "next": "^15.5.29",
+    "papaparse": "^5.4.1",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "server-only": "^0.0.1",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^22.10.5",
+    "@types/papaparse": "^5.3.15",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.0.3",
+    "@types/react-dom": "^19.0.2",
+    "pg": "^8.23.1",
+    "typescript": "^5.7.2"
+  }
+}
