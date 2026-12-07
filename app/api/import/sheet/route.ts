@@ -1,8 +1,9 @@
+import { z } from 'zod';
 import { ok, readBody, route } from '@/lib/server/api';
-import { importKoc } from '@/lib/server/repos/koc';
-import { importSchema } from '@/lib/server/validation';
+import { importSheet } from '@/lib/server/repos/import';
 
+// apply=false: chỉ xem trước. apply=true: ghi.
 export const POST = route(async ({ req }) => {
-  const { source, rows } = await readBody(req, importSchema);
-  return ok({ added: await importKoc(source, rows) });
+  const { url, apply } = await readBody(req, z.object({ url: z.string().trim().min(1).max(500), apply: z.boolean().default(false) }));
+  return ok(await importSheet(url, apply));
 }, 'admin');

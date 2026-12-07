@@ -57,16 +57,6 @@ const campaignFields = {
 export const campaignCreateSchema = z.object(campaignFields).partial().required({ name: true });
 export const campaignUpdateSchema = z.object(campaignFields).partial();
 
-export const importSchema = z.object({
-  source: z.string().max(200),
-  rows: z.array(z.object({
-    name: z.string().trim().min(1).max(200),
-    platform_link: z.string().trim().min(1).max(500),
-    platform_type: z.enum(['tiktok', 'threads', 'instagram']),
-    followers: money,
-    cast_tt: money,
-  })).max(5000),
-});
 
 export const assignSchema = z.object({ koc_id: z.string().uuid(), cast_amount: money });
 export const unassignSchema = z.object({ koc_id: z.string().uuid() });

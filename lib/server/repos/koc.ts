@@ -85,26 +85,6 @@ export async function reconcileCampaignCounts(apply: boolean, userId: string, on
   return data as { applied: boolean; changed: number; up: number; down: number; rows: { id: string; name: string; old: number; new: number }[] };
 }
 
-export async function importKoc(source: string, rows: { name: string; platform_link: string; platform_type: string; followers?: number | null; cast_tt?: number | null }[]) {
-  const seen = new Set<string>();
-  const unique = rows.filter((r) => !seen.has(r.platform_link) && seen.add(r.platform_link));
-  const existing = new Set<string>();
-  for (let i = 0; i < unique.length; i += 100) {
-    const { data, error } = await table().select('platform_link').in('platform_link', unique.slice(i, i + 100).map((r) => r.platform_link));
-    check(error);
-    data?.forEach((d) => existing.add(d.platform_link));
-  }
-  const added = unique.filter((r) => !existing.has(r.platform_link)).map((r) => ({
-    ...r,
-    channels: [{ platform: r.platform_type, link: r.platform_link, followers: r.followers ?? null, cast_tt: r.cast_tt ?? null }],
-    koc_type: 'standard',
-    status: 'active',
-    source_sheets: [source.substring(0, 50)],
-  }));
-  if (added.length) check((await table().insert(added)).error);
-  return added.length;
-}
-
 export async function deleteKoc(id: string) {
   const { data, error } = await getSupabase().from(TABLES.koc).delete().eq('id', id).select('id');
   if (error) throw new Error(error.message);
