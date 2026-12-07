@@ -55,6 +55,13 @@ export default function ImportPage() {
             <input value={url} onChange={(e) => { setUrl(e.target.value); setPreview(null); setMessage(null); }} placeholder="https://docs.google.com/spreadsheets/d/..." style={{ flex: 1 }} />
             <button className="btn btn-primary" disabled={busy} onClick={() => run(false)}>🔍 Xem trước</button>
           </div>
+          <div style={{ marginTop: 12, background: 'var(--amber-bg)', border: '1px solid var(--amber)', borderRadius: 8, padding: '10px 12px', fontSize: 12, lineHeight: 1.7 }}>
+            <strong>⚠️ Lưu ý để tránh lỗi:</strong>
+            <div>• <strong>Link đúng:</strong> copy nguyên link trên thanh địa chỉ khi đang mở sheet, dạng <code style={{ overflowWrap: 'anywhere' }}>https://docs.google.com/spreadsheets/d/<em>mã-sheet</em>/edit#gid=0</code></div>
+            <div>• <strong>Link sai:</strong> link thư mục hoặc file Drive (drive.google.com/...), file Excel (.xlsx) tải lên chưa chuyển sang Google Sheets, link &quot;Xuất bản lên web&quot; (có /d/e/).</div>
+            <div>• <strong>Quyền chia sẻ:</strong> bấm Chia sẻ → Quyền truy cập chung → &quot;Bất kỳ ai có đường liên kết&quot; → Người xem.</div>
+            <div>• <strong>Tên cột</strong> phải nằm ở dòng 1, bắt buộc có cột &quot;Link TikTok&quot;. Sheet có nhiều tab thì mở đúng tab cần nhập rồi mới copy link.</div>
+          </div>
           {message && <div style={{ marginTop: 10, fontSize: 13, color: message.color }}>{message.text}</div>}
         </div>
 
