@@ -6,15 +6,6 @@ import { useCrm } from '@/components/CrmProvider';
 import { normalizePlatformUrl } from '@/lib/format';
 import { send } from '@/lib/api-client';
 
-const SHEETS = [
-  { name: 'EVENT SHISEIDO' },
-  { name: 'CGV Film Review 2026', count: 125 },
-  { name: 'Mỹ phẩm Seeding 2026', count: 91 },
-  { name: 'Mỹ phẩm Freecast Affiliate 2026', count: 63 },
-  { name: 'ATG x VEA Foreign KOC', count: 7 },
-  { name: 'BBNT Phase 3 – SIAM TM', count: 11 },
-];
-
 const digits = (v?: string) => parseInt((v || '').replace(/[^0-9]/g, '')) || null;
 
 export default function ImportPage() {
@@ -67,16 +58,6 @@ export default function ImportPage() {
           </div>
           {result && <div style={{ marginTop: 10, fontSize: 13, color: result.color }}>{result.text}</div>}
         </div>
-        <div style={{ fontWeight: 700, marginBottom: 10, fontSize: 13 }}>Sheets đã sync ({SHEETS.length})</div>
-        {SHEETS.map((s) => (
-          <div key={s.name} style={{ ...card, padding: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <div>
-              <div style={{ fontWeight: 600, fontSize: 13 }}>{s.name}</div>
-              {s.count && <div style={{ fontSize: 12, color: 'var(--fg2)' }}>{s.count} KOC đã import</div>}
-            </div>
-            <span className="badge badge-active">✓ Synced</span>
-          </div>
-        ))}
       </div>
     </>
   );

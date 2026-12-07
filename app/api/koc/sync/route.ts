@@ -1,8 +1,9 @@
-import { PROJECT_SYNC_LOCKED } from '@/lib/constants';
-import { fail, ok, route } from '@/lib/server/api';
-import { syncProjectCounts } from '@/lib/server/repos/koc';
+import { z } from 'zod';
+import { ok, readBody, route } from '@/lib/server/api';
+import { reconcileCampaignCounts } from '@/lib/server/repos/koc';
 
-export const POST = route(async () => {
-  if (PROJECT_SYNC_LOCKED) return fail('Chức năng Sync đang tạm khoá.', 423);
-  return ok({ updated: await syncProjectCounts() });
-});
+// apply=false: chỉ xem trước. apply=true: ghi (có lưu giá trị cũ trong koc_count_log).
+export const POST = route(async ({ req, user }) => {
+  const { apply, koc_id } = await readBody(req, z.object({ apply: z.boolean().default(false), koc_id: z.string().uuid().optional() }));
+  return ok(await reconcileCampaignCounts(apply, user.id, koc_id));
+}, 'admin');

@@ -10,21 +10,25 @@ const NAV = [
   { section: 'KOC / KOL', items: [{ href: '/koc', icon: '👥', label: 'Database KOC' }] },
   { section: 'Campaigns', items: [{ href: '/campaigns', icon: '🤝', label: 'Campaigns & Brand' }] },
   { section: 'Tài liệu', items: [{ href: '/docs', icon: '📄', label: 'Hợp đồng & BBNT' }, { href: '/templates', icon: '📝', label: 'Templates' }] },
-  { section: 'Hệ thống', items: [{ href: '/import', icon: '☁️', label: 'Đồng bộ Drive' }, { href: '/settings', icon: '⚙️', label: 'Cài đặt & Supabase' }] },
+  { section: 'Hệ thống', items: [{ href: '/analytics', icon: '📈', label: 'Analytics' }, { href: '/import', icon: '☁️', label: 'Đồng bộ Drive' }, { href: '/settings', icon: '⚙️', label: 'Cài đặt & Supabase' }] },
 ];
+
+// Các trang chưa có chức năng thật
+const SOON: string[] = [];
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const { ready, user, logout, filters, setFilters, closeModal } = useCrm();
   const pathname = usePathname();
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
+  const [open, setOpen] = useState(false); // chỉ dùng trên điện thoại
   const [query, setQuery] = useState('');
 
   useEffect(() => {
     if (ready && !user) router.replace('/login');
   }, [ready, user, router]);
 
-  useEffect(() => { closeModal(); }, [pathname, closeModal]);
+  useEffect(() => { closeModal(); setOpen(false); }, [pathname, closeModal]);
 
   // Mục Hệ thống chỉ dành cho quyền Admin (API cũng kiểm tra lại).
   const forbidden = user?.role !== 'admin' && (pathname === '/settings' || pathname === '/import');
@@ -49,7 +53,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div id="app">
-      <nav id="sidebar" className={collapsed ? 'collapsed' : ''}>
+      <div className={`sidebar-backdrop${open ? ' open' : ''}`} onClick={() => setOpen(false)} />
+      <nav id="sidebar" className={`${collapsed ? 'collapsed' : ''}${open ? ' open' : ''}`}>
         <div className="sidebar-header">
           <div className="sidebar-logo">B</div>
           <div className="sidebar-title">BookingKOC <span>VEA Group v4</span></div>
@@ -62,6 +67,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 <Link key={item.href} href={item.href} className={`nav-item${pathname === item.href ? ' active' : ''}`}>
                   <span className="icon">{item.icon}</span>
                   <span>{item.label}</span>
+                  {SOON.includes(item.href) && <span className="soon">Sắp có</span>}
                 </Link>
               ))}
             </div>
@@ -70,7 +76,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </nav>
       <div id="main">
         <div id="topbar">
-          <button className="btn btn-ghost btn-sm" style={{ padding: '5px 8px' }} onClick={() => setCollapsed((c) => !c)}>☰</button>
+          <button className="btn btn-ghost btn-sm" style={{ padding: '5px 8px' }} onClick={() => { setCollapsed((c) => !c); setOpen((o) => !o); }}>☰</button>
           <div className="topbar-title">{title}</div>
           <div className="topbar-search">
             <span style={{ color: 'var(--fg3)', fontSize: 13 }}>🔍</span>

@@ -14,6 +14,6 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return body.data as T;
 }
 
-export const send = <T>(method: 'POST' | 'PATCH', path: string, body: unknown = {}) => api<T>(path, { method, body: JSON.stringify(body) });
+export const send = <T>(method: 'POST' | 'PATCH' | 'DELETE', path: string, body: unknown = {}) => api<T>(path, { method, body: JSON.stringify(body) });
 
 export const errorText = (e: unknown) => (e instanceof Error ? e.message : 'Lỗi không xác định');

@@ -1,0 +1,90 @@
+import 'server-only';
+import { HttpError } from '../api';
+import { getSupabase, TABLES } from '../supabase';
+
+type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+const check = (error: { message: string } | null) => { if (error) throw new Error(error.message); };
+
+/** Chuẩn hoá link để so sánh (cùng cách với scripts/normalize-data.mjs). */
+export function normLink(l?: string | null) {
+  if (!l || /placeholder/i.test(l)) return '';
+  const fb = l.match(/facebook\.com\/profile\.php\?(?:[^#]*&)?id=(\d+)/i); // profile.php chỉ phân biệt bằng id
+  if (fb) return `facebook.com/profile.php?id=${fb[1]}`;
+  const u = l.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^(www|vt|m)\./, '').split(/[?#]/)[0].replace(/\/+$/, '');
+  const m = u.match(/^(tiktok\.com\/@[^/]+)/);
+  const out = m ? m[1] : u;
+  return out.includes('/') ? out : '';
+}
+
+async function allKoc(): Promise<Row[]> {
+  const rows: Row[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await getSupabase().from(TABLES.koc).select('*').order('created_at').order('id').range(from, from + 999);
+    check(error);
+    rows.push(...data!);
+    if (data!.length < 1000) return rows;
+  }
+}
+
+const filled = (r: Row) => Object.values(r).filter((v) => v !== null && v !== '' && !(Array.isArray(v) && !v.length)).length;
+
+/** Nhóm các KOC dùng chung ít nhất một link kênh. */
+export async function findDuplicateGroups() {
+  const [rows, ignored] = await Promise.all([allKoc(), getSupabase().from('koc_dup_ignored').select('key')]);
+  check(ignored.error);
+  const skip = new Set((ignored.data || []).map((i) => i.key));
+  const byLink = new Map<string, Row[]>();
+  for (const r of rows) {
+    const links = new Set<string>([r.platform_link, ...(r.channels || []).map((c: Row) => c.link)].map(normLink).filter(Boolean));
+    for (const l of links) byLink.set(l, [...(byLink.get(l) || []), r]);
+  }
+  return [...byLink]
+    .filter(([link, list]) => list.length > 1 && !skip.has(link))
+    .map(([link, list]) => ({
+      link,
+      members: [...list].sort((a, b) => (b.total_campaigns - a.total_campaigns) || (filled(b) - filled(a))),
+    }))
+    .sort((a, b) => a.link.localeCompare(b.link));
+}
+
+export async function ignoreGroup(link: string, userId: string) {
+  const { error } = await getSupabase().from('koc_dup_ignored').upsert({ key: normLink(link) || link, created_by: userId });
+  check(error);
+}
+
+const SCALARS = ['status', 'platform_link', 'platform_type', 'followers', 'cast_tt', 'cast_hd', 'category', 'region', 'tinh_thanh', 'flight_schedule', 'phone', 'email', 'bank_info', 'bank_account', 'bank_holder', 'bank_branch', 'tax_id'];
+const empty = (v: unknown) => v === null || v === undefined || v === '' || v === 0;
+const union = (a: string[] = [], b: string[] = []) => [...new Map([...a, ...b].filter(Boolean).map((x) => [x.toLowerCase(), x])).values()];
+
+/** Giá trị bản giữ lại luôn thắng; chỉ ô trống mới lấy từ bản bị gộp. */
+function buildPatch(keep: Row, gone: Row) {
+  const patch: Row = {};
+  for (const f of SCALARS) if (empty(keep[f]) && !empty(gone[f])) patch[f] = gone[f];
+  const seen = new Set((keep.channels || []).map((c: Row) => normLink(c.link)).filter(Boolean));
+  const extra = (gone.channels || []).filter((c: Row) => { const n = normLink(c.link); return !n || !seen.has(n); });
+  if (extra.length) patch.channels = [...(keep.channels || []), ...extra];
+  const notes = [keep.notes, gone.notes].filter((n) => n && n.trim());
+  if (notes.length === 2 && notes[0].trim() !== notes[1].trim()) patch.notes = `${notes[0]}\n---\n${notes[1]}`;
+  else if (!keep.notes && gone.notes) patch.notes = gone.notes;
+  for (const f of ['tags', 'past_brands', 'source_sheets']) {
+    const u = union(keep[f], gone[f]);
+    if (u.length !== (keep[f] || []).length) patch[f] = u;
+  }
+  return patch;
+}
+
+export async function mergeKoc(keepId: string, removeIds: string[], userId: string) {
+  const db = getSupabase();
+  let merged = 0;
+  for (const removeId of removeIds) {
+    const { data, error } = await db.from(TABLES.koc).select('*').in('id', [keepId, removeId]);
+    check(error);
+    const keep = data!.find((r) => r.id === keepId);
+    const gone = data!.find((r) => r.id === removeId);
+    if (!keep || !gone) throw new HttpError(404, 'Một trong các KOC không còn tồn tại, hãy tải lại danh sách.');
+    const { error: e2 } = await db.rpc('merge_koc', { p_keep: keepId, p_remove: removeId, p_patch: buildPatch(keep, gone), p_user: userId });
+    check(e2);
+    merged++;
+  }
+  return { merged };
+}

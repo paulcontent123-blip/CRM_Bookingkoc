@@ -79,10 +79,10 @@ export async function kocStats(): Promise<KocStats> {
   return data as KocStats;
 }
 
-export async function syncProjectCounts(): Promise<number> {
-  const { data, error } = await getSupabase().rpc('sync_project_counts');
+export async function reconcileCampaignCounts(apply: boolean, userId: string, only?: string) {
+  const { data, error } = await getSupabase().rpc('reconcile_campaign_counts', { p_apply: apply, p_user: userId, p_only: only ?? null });
   check(error);
-  return data as number;
+  return data as { applied: boolean; changed: number; up: number; down: number; rows: { id: string; name: string; old: number; new: number }[] };
 }
 
 export async function importKoc(source: string, rows: { name: string; platform_link: string; platform_type: string; followers?: number | null; cast_tt?: number | null }[]) {
@@ -103,4 +103,10 @@ export async function importKoc(source: string, rows: { name: string; platform_l
   }));
   if (added.length) check((await table().insert(added)).error);
   return added.length;
+}
+
+export async function deleteKoc(id: string) {
+  const { data, error } = await getSupabase().from(TABLES.koc).delete().eq('id', id).select('id');
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new HttpError(404, 'Không tìm thấy KOC.');
 }

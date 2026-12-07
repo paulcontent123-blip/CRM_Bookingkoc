@@ -3,17 +3,19 @@
 import { useEffect, useState } from 'react';
 import { useCrm } from '@/components/CrmProvider';
 import KocFormModal from '@/components/koc/KocFormModal';
+import KocCountReconcileModal from '@/components/koc/KocCountReconcileModal';
+import KocDuplicatesModal from '@/components/koc/KocDuplicatesModal';
 import KocGrid from '@/components/koc/KocGrid';
 import KocTable from '@/components/koc/KocTable';
 import Pagination from '@/components/Pagination';
-import { CATEGORIES, INFLUENCER_TYPES, KOC_PER_PAGE, PROJECT_SYNC_LOCKED } from '@/lib/constants';
+import { CATEGORIES, INFLUENCER_TYPES, KOC_PER_PAGE } from '@/lib/constants';
 import { fmtNum } from '@/lib/format';
 import { errorText, send } from '@/lib/api-client';
 import type { Koc, KocFilters, KocStats } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
 
 export default function KocPage() {
-  const { filters, setFilters, openModal, toast, kocVersion, kocChanged } = useCrm();
+  const { filters, setFilters, openModal, toast, kocVersion, kocChanged, user } = useCrm();
   const [search, setSearch] = useState(filters.search);
   useEffect(() => {
     // Chờ người dùng gõ xong rồi mới gọi máy chủ.
@@ -24,6 +26,7 @@ export default function KocPage() {
   const query = new URLSearchParams({ search, platform: filters.platform, status: filters.status, type: filters.type, category: filters.category, page: String(filters.page) });
   const list = useApi<{ rows: Koc[]; total: number; page: number }>(`/koc?${query}`, kocVersion);
   const stats = useApi<KocStats>('/stats', kocVersion).data;
+  const dups = useApi<{ count: number }>(user?.role === 'admin' ? '/koc/duplicates' : '', kocVersion);
 
   const total = list.data?.total || 0;
   const current = list.data?.page || 1;
@@ -32,16 +35,6 @@ export default function KocPage() {
   const rows = list.data?.rows || [];
   const byType = stats?.byType || {};
   const set = (patch: Partial<KocFilters>) => setFilters({ ...patch, page: 1 });
-
-  async function syncProjectCounts() {
-    try {
-      const { updated } = await send<{ updated: number }>('POST', '/koc/sync');
-      toast(`🔄 Đã sync số dự án: cập nhật ${updated} KOC`, 'green');
-      kocChanged();
-    } catch (e) {
-      toast(errorText(e), 'red');
-    }
-  }
 
   return (
     <>
@@ -83,7 +76,8 @@ export default function KocPage() {
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
           <button className={`btn btn-sm ${filters.view === 'table' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setFilters({ view: 'table' })}>☰ Bảng</button>
           <button className={`btn btn-sm ${filters.view === 'grid' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setFilters({ view: 'grid' })}>⊞ Lưới</button>
-          <button className="btn btn-ghost btn-sm" title={PROJECT_SYNC_LOCKED ? 'Tạm khoá' : 'Đồng bộ số dự án từ BBNT'} disabled={PROJECT_SYNC_LOCKED} style={PROJECT_SYNC_LOCKED ? { opacity: 0.4, cursor: 'not-allowed' } : undefined} onClick={syncProjectCounts}>🔒 Sync</button>
+          {!!dups.data?.count && <button className="btn btn-sm" style={{ background: 'var(--amber-bg)', color: 'var(--amber)', border: '1px solid var(--amber)' }} title="KOC dùng chung link kênh" onClick={() => openModal(<KocDuplicatesModal key="dups" />)}>⚠️ KOC trùng ({dups.data.count})</button>}
+          {user?.role === 'admin' && <button className="btn btn-ghost btn-sm" title="Tính lại số campaign của KOC (có xem trước)" onClick={() => openModal(<KocCountReconcileModal key="recon" />)}>🔄 Đối soát</button>}
           <button className="btn btn-primary btn-sm" onClick={() => openModal(<KocFormModal key="new" />)}>+ Thêm KOC</button>
         </div>
       </div>

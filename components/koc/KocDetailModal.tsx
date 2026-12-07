@@ -9,6 +9,7 @@ import { fmtFollowers, fmtMoney, initials, safeUrl, shortLink } from '@/lib/form
 import { errorText, send } from '@/lib/api-client';
 import type { Koc } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
+import DocumentsPanel from '@/components/documents/DocumentsPanel';
 import KocCampaignsModal from './KocCampaignsModal';
 import KocFormModal from './KocFormModal';
 
@@ -69,7 +70,7 @@ function PaymentForm({ koc }: { koc: Koc }) {
 }
 
 export default function KocDetailModal({ id }: { id: string }) {
-  const { openModal, closeModal, toast, kocVersion, kocChanged } = useCrm();
+  const { openModal, closeModal, toast, kocVersion, kocChanged, user } = useCrm();
   const { data: k, error } = useApi<Koc>(`/koc/${id}`, kocVersion);
   if (!k) return <Modal title="KOC">{error || '⏳ Đang tải...'}</Modal>;
   const blacklisted = k.status === 'blacklisted';
@@ -80,6 +81,20 @@ export default function KocDetailModal({ id }: { id: string }) {
     try {
       await send('PATCH', `/koc/${id}`, { status: blacklisted ? 'active' : 'blacklisted' });
       toast(`${blacklisted ? '✅ Đã bỏ blacklist: ' : '🚫 Đã blacklist: '}${k!.name}`);
+      kocChanged();
+      closeModal();
+    } catch (e) {
+      toast(errorText(e), 'red');
+    }
+  }
+
+  async function remove() {
+    const n = k!.total_campaigns || 0;
+    const warn = n ? `\nKOC đang thuộc ${n} campaign, các liên kết này cũng bị xóa.` : '';
+    if (!window.confirm(`XÓA VĨNH VIỄN KOC "${k!.name}"?${warn}\nKhông thể hoàn tác.`)) return;
+    try {
+      await send('DELETE', '/koc/' + id);
+      toast('🗑️ Đã xóa ' + k!.name, 'green');
       kocChanged();
       closeModal();
     } catch (e) {
@@ -98,6 +113,7 @@ export default function KocDetailModal({ id }: { id: string }) {
         <>
           <button className="btn btn-ghost btn-sm" onClick={() => openModal(<KocFormModal key={`edit-${id}`} koc={k} />)}>✏️ Sửa</button>
           <button className={`btn btn-sm ${blacklisted ? 'btn-ghost' : 'btn-danger'}`} onClick={toggleBlacklist}>{blacklisted ? '✅ Bỏ Blacklist' : '🚫 Blacklist'}</button>
+          {user?.role === 'admin' && <button className="btn btn-danger btn-sm" onClick={remove}>🗑️ Xóa</button>}
         </>
       }
     >
@@ -171,6 +187,8 @@ export default function KocDetailModal({ id }: { id: string }) {
       </div>
       {k.notes && <div style={{ ...box, padding: '10px 12px', fontSize: 12, color: 'var(--fg2)', marginBottom: 10 }}>{k.notes}</div>}
       <PaymentForm koc={k} />
+      <div style={{ ...caption, margin: '14px 0 8px' }}>📄 Hợp đồng &amp; BBNT</div>
+      <DocumentsPanel kocId={id} />
       <div style={{ marginTop: 4, fontSize: 11, color: 'var(--fg3)', overflowWrap: 'anywhere' }}>Nguồn: {sources || '—'}</div>
     </Modal>
   );

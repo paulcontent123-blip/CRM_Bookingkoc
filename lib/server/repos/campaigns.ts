@@ -54,3 +54,9 @@ export async function removeKoc(campaignId: string, kocId: string) {
   check(error);
   if (!data?.length) throw new HttpError(404, 'KOC không có trong campaign.');
 }
+
+export async function deleteCampaign(id: string) {
+  const { data, error } = await table().delete().eq('id', id).select('id');
+  check(error);
+  if (!data?.length) throw new HttpError(404, 'Không tìm thấy campaign.');
+}

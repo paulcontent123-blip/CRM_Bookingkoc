@@ -1,13 +1,6 @@
-import { notImplemented, requireUser } from '@/lib/server/api';
+import { ok, readBody, route } from '@/lib/server/api';
+import { createUser, listUsers } from '@/lib/server/repos/users';
+import { userCreateSchema } from '@/lib/server/validation';
 
-export async function GET() {
-  const auth = await requireUser('admin');
-  if (auth.error) return auth.error;
-  return notImplemented();
-}
-
-export async function POST() {
-  const auth = await requireUser('admin');
-  if (auth.error) return auth.error;
-  return notImplemented();
-}
+export const GET = route(async () => ok(await listUsers()), 'admin');
+export const POST = route(async ({ req }) => ok(await createUser(await readBody(req, userCreateSchema)), 201), 'admin');

@@ -70,3 +70,39 @@ export const importSchema = z.object({
 
 export const assignSchema = z.object({ koc_id: z.string().uuid(), cast_amount: money });
 export const unassignSchema = z.object({ koc_id: z.string().uuid() });
+
+const password = z.string().min(8, 'Mật khẩu ít nhất 8 ký tự').max(100);
+const ROLE = z.enum(['admin', 'koc_campaign']);
+export const userCreateSchema = z.object({ email: z.string().trim().toLowerCase().email(), name: z.string().trim().min(1).max(100), role: ROLE, password });
+export const userUpdateSchema = z.object({ name: z.string().trim().min(1).max(100), role: ROLE, active: z.boolean(), password }).partial();
+
+export const DOC_KINDS = ['contract', 'bbnt', 'template'] as const;
+export const DOC_MIME: Record<string, string[]> = {
+  pdf: ['application/pdf'],
+  doc: ['application/msword'],
+  docx: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+  xls: ['application/vnd.ms-excel'],
+  xlsx: ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+  png: ['image/png'],
+  jpg: ['image/jpeg'],
+  jpeg: ['image/jpeg'],
+};
+export const DOC_MAX_BYTES = 20 * 1024 * 1024;
+const optId = z.string().uuid().nullable().optional();
+export const docSignSchema = z.object({
+  kind: z.enum(DOC_KINDS),
+  file_name: z.string().trim().min(1).max(200),
+  mime: z.string().max(150),
+  size: z.number().int().positive().max(DOC_MAX_BYTES, 'File tối đa 20 MB'),
+});
+export const docCreateSchema = z.object({
+  kind: z.enum(DOC_KINDS),
+  name: z.string().trim().min(1).max(200),
+  storage_path: z.string().max(300),
+  file_name: z.string().trim().min(1).max(200),
+  mime: z.string().max(150),
+  size: z.number().int().positive().max(DOC_MAX_BYTES),
+  koc_id: optId,
+  campaign_id: optId,
+  notes: text,
+});

@@ -202,3 +202,13 @@ img{max-width:100%}
 .info-row strong{text-align:right;max-width:60%}
 .ch-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)}
 .ch-row:last-child{border:none}
+
+/* Menu trên điện thoại */
+.sidebar-backdrop{display:none}
+@media(max-width:640px){
+  #sidebar,#sidebar.collapsed{position:fixed;top:0;bottom:0;left:0;width:240px;z-index:900;transform:translateX(-100%);transition:transform .2s;box-shadow:none}
+  #sidebar.open{transform:none;box-shadow:0 0 40px rgba(0,0,0,.35)}
+  .sidebar-backdrop.open{display:block;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:899}
+  .topbar-search{display:none}
+}
+.soon{margin-left:auto;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;background:var(--amber-bg);color:var(--amber);padding:1px 6px;border-radius:10px}
