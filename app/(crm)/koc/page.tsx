@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useCrm } from '@/components/CrmProvider';
 import KocFormModal from '@/components/koc/KocFormModal';
+import KocBulkBar from '@/components/koc/KocBulkBar';
 import KocCountReconcileModal from '@/components/koc/KocCountReconcileModal';
 import KocDuplicatesModal from '@/components/koc/KocDuplicatesModal';
 import KocGrid from '@/components/koc/KocGrid';
@@ -17,6 +18,12 @@ import { useApi } from '@/lib/use-api';
 export default function KocPage() {
   const { filters, setFilters, openModal, toast, kocVersion, kocChanged, user } = useCrm();
   const [search, setSearch] = useState(filters.search);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const onSelect = (ids: string[], on: boolean) => setSelected((prev) => {
+    const next = new Set(prev);
+    ids.forEach((id) => (on ? next.add(id) : next.delete(id)));
+    return next;
+  });
   useEffect(() => {
     // Chờ người dùng gõ xong rồi mới gọi máy chủ.
     const t = setTimeout(() => setSearch(filters.search), 300);
@@ -77,14 +84,16 @@ export default function KocPage() {
           <button className={`btn btn-sm ${filters.view === 'table' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setFilters({ view: 'table' })}>☰ Bảng</button>
           <button className={`btn btn-sm ${filters.view === 'grid' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setFilters({ view: 'grid' })}>⊞ Lưới</button>
           {!!dups.data?.count && <button className="btn btn-sm" style={{ background: 'var(--amber-bg)', color: 'var(--amber)', border: '1px solid var(--amber)' }} title="KOC dùng chung link kênh" onClick={() => openModal(<KocDuplicatesModal key="dups" />)}>⚠️ KOC trùng ({dups.data.count})</button>}
+          {user?.role === 'admin' && <a className="btn btn-ghost btn-sm" href={`/api/koc/export?${query}`} title="Tải danh sách đang lọc (mở bằng Excel)" style={{ textDecoration: 'none' }}>⬇️ Xuất Excel</a>}
           {user?.role === 'admin' && <button className="btn btn-ghost btn-sm" title="Tính lại số campaign của KOC (có xem trước)" onClick={() => openModal(<KocCountReconcileModal key="recon" />)}>🔄 Đối soát</button>}
           <button className="btn btn-primary btn-sm" onClick={() => openModal(<KocFormModal key="new" />)}>+ Thêm KOC</button>
         </div>
       </div>
+      {selected.size > 0 && <KocBulkBar ids={[...selected]} onClear={() => setSelected(new Set())} />}
       <div style={{ padding: '0 24px', marginBottom: 8, fontSize: 12, color: 'var(--fg3)' }}>
         {list.error ? <span style={{ color: 'var(--red)' }}>{list.error}</span> : !list.data ? '⏳ Đang tải...' : <>Hiển thị {total ? start + 1 : 0}–{Math.min(start + KOC_PER_PAGE, total)} trong {fmtNum(total)} kết quả</>}
       </div>
-      {filters.view === 'grid' ? <KocGrid rows={rows} /> : <KocTable rows={rows} start={start} />}
+      {filters.view === 'grid' ? <KocGrid rows={rows} /> : <KocTable rows={rows} start={start} selected={selected} onSelect={onSelect} />}
       <Pagination current={current} total={pages} onChange={(page) => setFilters({ page })} />
     </>
   );

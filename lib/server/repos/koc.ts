@@ -15,8 +15,18 @@ const clean = (s: string) => s.replace(/[,()"\\{}*%_]/g, ' ').trim().slice(0, 10
 export interface KocQuery { search?: string; platform?: string; status?: string; type?: string; category?: string; page?: number }
 
 export async function listKoc(f: KocQuery): Promise<{ rows: Koc[]; total: number; page: number }> {
-  const build = () => {
-    let q = table().select(LIST_COLUMNS, { count: 'exact' });
+  const build = () => filtered(f, LIST_COLUMNS);
+  const run = async (page: number) => build().range((page - 1) * KOC_PER_PAGE, page * KOC_PER_PAGE - 1);
+
+  let page = Math.max(1, Math.floor(f.page || 1));
+  let res = await run(page);
+  if (res.status === 416) res = await run((page = 1));
+  check(res.error);
+  return { rows: (res.data || []) as unknown as Koc[], total: res.count || 0, page };
+}
+
+function filtered(f: KocQuery, columns: string) {
+    let q = table().select(columns, { count: 'exact' });
     const search = clean(f.search || '');
     if (search) q = q.or(['name', 'platform_link', 'region', 'phone'].map((c) => `${c}.ilike."%${search}%"`).join(','));
     if (f.platform) q = q.contains('platforms', [f.platform]);
@@ -27,14 +37,17 @@ export async function listKoc(f: KocQuery): Promise<{ rows: Koc[]; total: number
     else if (f.type === 'Model Shooting') q = q.contains('tags', ['Model Shooting']);
     else if (f.type) q = q.eq('koc_type', f.type);
     return q.order('name').order('id');
-  };
-  const run = async (page: number) => build().range((page - 1) * KOC_PER_PAGE, page * KOC_PER_PAGE - 1);
+}
 
-  let page = Math.max(1, Math.floor(f.page || 1));
-  let res = await run(page);
-  if (res.status === 416) res = await run((page = 1));
-  check(res.error);
-  return { rows: (res.data || []) as Koc[], total: res.count || 0, page };
+/** Toàn bộ KOC theo bộ lọc, dùng để xuất file (không gồm thông tin thanh toán). */
+export async function exportKoc(f: KocQuery): Promise<Koc[]> {
+  const rows: Koc[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await filtered(f, LIST_COLUMNS + ',phone,email,cast_hd').range(from, from + 999);
+    check(error);
+    rows.push(...((data || []) as unknown as Koc[]));
+    if ((data?.length || 0) < 1000) return rows;
+  }
 }
 
 export async function getKoc(id: string): Promise<Koc> {

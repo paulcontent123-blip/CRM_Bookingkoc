@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useCrm } from '@/components/CrmProvider';
 import Modal from '@/components/Modal';
 import { CATEGORIES, PLATFORMS, REGIONS, SPECIAL_TYPES } from '@/lib/constants';
-import { errorText, send } from '@/lib/api-client';
+import { api, errorText, send } from '@/lib/api-client';
 import { normalizePlatformUrl, parseFollowers } from '@/lib/format';
 import type { Channel, Koc } from '@/lib/types';
 
@@ -44,6 +44,18 @@ export default function KocFormModal({ koc }: { koc?: Koc }) {
   const setRow = (key: number, patch: Partial<Row>) => setRows((list) => list.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const reset = () => openModal(<KocFormModal key={Date.now()} />);
 
+  const [dupes, setDupes] = useState<Record<number, string>>({});
+  /** Rời ô link: nhận ra nền tảng, điền tên nếu đang trống, báo nếu link đã có. */
+  async function onLinkBlur(r: Row) {
+    const link = r.link.trim();
+    const platform = PLATFORMS.find((p) => link.toLowerCase().includes(`${p}.`));
+    if (platform) setRow(r.key, { platform });
+    const handle = link.match(/(?:tiktok\.com\/@|threads\.(?:net|com)\/@|instagram\.com\/)([^/?#]+)/i)?.[1];
+    if (handle) setForm((f) => (f.name.trim() ? f : { ...f, name: handle }));
+    const found = link ? await api<{ name: string }[]>(`/koc/check-link?link=${encodeURIComponent(link)}${koc ? `&exclude=${koc.id}` : ''}`).catch(() => []) : [];
+    setDupes((d) => ({ ...d, [r.key]: found.map((x) => x.name).join(', ') }));
+  }
+
   async function save() {
     const name = form.name.trim();
     if (!name) return toast(isEdit ? '⚠️ Cần nhập tên KOC' : '⚠️ Nhập tên KOC', 'red');
@@ -63,6 +75,8 @@ export default function KocFormModal({ koc }: { koc?: Koc }) {
     // Không đổi loại nếu chỉ thuộc nhóm Influencer (booking, historical...).
     if (koc && form.koc_type === 'influencer' && !SPECIAL_TYPES.includes(koc.koc_type || '')) data.koc_type = koc.koc_type;
     if (koc && form.bank_info !== (koc.bank_info || '')) data.bank_account = form.bank_info;
+
+    if (!koc && Object.values(dupes).some(Boolean) && !window.confirm('Link đã có trong hệ thống. Vẫn tạo thêm KOC mới?')) return;
 
     setBusy(true);
     try {
@@ -138,10 +152,11 @@ export default function KocFormModal({ koc }: { koc?: Koc }) {
             <select value={r.platform} style={{ width: 120 }} onChange={(e) => setRow(r.key, { platform: e.target.value })}>
               {PLATFORMS.map((p) => <option key={p} value={p}>{p}</option>)}
             </select>
-            <input value={r.link} placeholder="Link kênh" style={{ flex: 1, minWidth: 140, width: 'auto' }} onChange={(e) => setRow(r.key, { link: e.target.value })} />
+            <input value={r.link} placeholder="Link kênh" style={{ flex: 1, minWidth: 140, width: 'auto' }} onChange={(e) => setRow(r.key, { link: e.target.value })} onBlur={() => onLinkBlur(r)} />
             <input type="number" value={r.cast_tt} placeholder="Cast TT" style={{ width: 100 }} onChange={(e) => setRow(r.key, { cast_tt: e.target.value })} />
             <input type="number" value={r.cast_hd} placeholder="Cast HĐ" style={{ width: 100 }} onChange={(e) => setRow(r.key, { cast_hd: e.target.value })} />
             <button title="Xóa kênh" style={{ background: 'none', color: 'var(--red)', fontSize: 16, padding: '0 4px' }} onClick={() => setRows((l) => l.filter((x) => x.key !== r.key))}>✕</button>
+            {dupes[r.key] && <div style={{ width: '100%', fontSize: 12, color: 'var(--amber)' }}>⚠️ Link này đã có ở KOC: <strong>{dupes[r.key]}</strong></div>}
           </div>
         ))}
         <button className="btn btn-ghost btn-sm" style={{ marginTop: 6 }} onClick={() => { setRows((l) => [...l, emptyRow(nextKey)]); setNextKey((n) => n + 1); }}>➕ Thêm kênh</button>

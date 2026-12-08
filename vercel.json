@@ -1,5 +1,8 @@
 {
   "regions": [
     "hnd1"
+  ],
+  "crons": [
+    { "path": "/api/cron/sheets", "schedule": "0 0 * * *" }
   ]
 }

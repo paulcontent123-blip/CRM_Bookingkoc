@@ -3,9 +3,11 @@
 import { useState } from 'react';
 import { useCrm } from '@/components/CrmProvider';
 import { errorText, send } from '@/lib/api-client';
+import SavedSheets from '@/components/SavedSheets';
 import { fmtFollowers, fmtMoney } from '@/lib/format';
 
-interface Result { total: number; add: number; already: number; repeated: number; noLink: number; preview: { name: string; platform_link: string; followers: number | null; cast_tt: number | null }[] }
+interface Change { id: string; name: string; followers: [number | null, number] | null; cast_tt: [number | null, number] | null }
+interface Result { update: number; changes: Change[]; total: number; add: number; already: number; repeated: number; noLink: number; preview: { name: string; platform_link: string; followers: number | null; cast_tt: number | null }[] }
 
 export default function ImportPage() {
   const { kocChanged, toast } = useCrm();
@@ -13,18 +15,19 @@ export default function ImportPage() {
   const [preview, setPreview] = useState<Result | null>(null);
   const [message, setMessage] = useState<{ text: string; color: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [updateOld, setUpdateOld] = useState(false);
 
   async function run(apply: boolean) {
     if (!url.trim()) return toast('⚠️ Nhập link Google Sheets', 'red');
-    if (apply && !window.confirm(`Thêm ${preview!.add} KOC mới vào hệ thống?`)) return;
+    if (apply && !window.confirm(`Thêm ${preview!.add} KOC mới${updateOld ? ` và cập nhật ${preview!.update} KOC đã có` : ''}?`)) return;
     setBusy(true);
     setMessage({ text: '⏳ Đang đọc sheet...', color: 'var(--fg2)' });
     try {
-      const r = await send<Result>('POST', '/import/sheet', { url: url.trim(), apply });
+      const r = await send<Result>('POST', '/import/sheet', { url: url.trim(), apply, update_existing: updateOld });
       if (apply) {
         kocChanged();
         setPreview(null);
-        setMessage({ text: `✅ Đã thêm ${r.add} KOC mới`, color: 'var(--green)' });
+        setMessage({ text: `✅ Đã thêm ${r.add} KOC mới${updateOld ? `, cập nhật ${r.update} KOC` : ''}`, color: 'var(--green)' });
       } else {
         setPreview(r);
         setMessage(null);
@@ -70,6 +73,23 @@ export default function ImportPage() {
             <p style={{ fontSize: 13, marginBottom: 10 }}>
               Đọc được <strong>{preview.total}</strong> dòng: <strong style={{ color: 'var(--green)' }}>{preview.add} KOC mới</strong>, {preview.already} đã có trong hệ thống, {preview.repeated} lặp trong sheet, {preview.noLink} không có link hợp lệ.
             </p>
+            {preview.update > 0 && (
+              <div style={{ marginBottom: 12 }}>
+                <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, marginBottom: 6 }}>
+                  <input type="checkbox" style={{ width: 'auto' }} checked={updateOld} onChange={(e) => setUpdateOld(e.target.checked)} />
+                  Cập nhật followers / cast cho <strong>{preview.update}</strong> KOC đã có
+                </label>
+                <div style={{ maxHeight: 200, overflow: 'auto' }}>
+                  {preview.changes.map((c) => (
+                    <div key={c.id} style={{ ...cell, color: 'var(--fg2)' }}>
+                      <strong>{c.name}</strong>
+                      {c.followers && ` · followers ${fmtFollowers(c.followers[0]) || '—'} → ${fmtFollowers(c.followers[1])}`}
+                      {c.cast_tt && ` · cast ${fmtMoney(c.cast_tt[0]) || '—'} → ${fmtMoney(c.cast_tt[1])}`}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
             {preview.add > 0 && (
               <>
                 <div style={{ maxHeight: '45vh', overflow: 'auto', marginBottom: 12 }}>
@@ -82,11 +102,12 @@ export default function ImportPage() {
                     </tbody>
                   </table>
                 </div>
-                <button className="btn btn-primary" disabled={busy} onClick={() => run(true)}>✅ Thêm {preview.add} KOC</button>
               </>
             )}
+            {(preview.add > 0 || (updateOld && preview.update > 0)) && <button className="btn btn-primary" disabled={busy} onClick={() => run(true)}>✅ Lưu: {preview.add} KOC mới{updateOld ? `, ${preview.update} cập nhật` : ''}</button>}
           </div>
         )}
+        <SavedSheets url={url.trim()} />
       </div>
     </>
   );

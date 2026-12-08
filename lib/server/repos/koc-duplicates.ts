@@ -88,3 +88,21 @@ export async function mergeKoc(keepId: string, removeIds: string[], userId: stri
   }
   return { merged };
 }
+
+/** Nhóm "an toàn": đúng 2 KOC, cùng tên và cùng loại. Mỗi lần gộp tối đa 15 nhóm để không quá thời gian máy chủ. */
+export async function mergeSafe(apply: boolean, userId: string) {
+  const used = new Set<string>();
+  const safe = (await findDuplicateGroups()).filter(({ members }) => {
+    const ok = members.length === 2
+      && members[0].name.trim().toLowerCase() === members[1].name.trim().toLowerCase()
+      && members[0].koc_type === members[1].koc_type
+      && !members.some((m) => used.has(m.id));
+    if (ok) members.forEach((m) => used.add(m.id));
+    return ok;
+  });
+  const items = safe.map((g) => ({ link: g.link, name: g.members[0].name }));
+  if (!apply) return { merged: 0, remaining: safe.length, items };
+  let merged = 0;
+  for (const g of safe.slice(0, 15)) merged += (await mergeKoc(g.members[0].id, [g.members[1].id], userId)).merged;
+  return { merged, remaining: safe.length - merged, items: [] };
+}

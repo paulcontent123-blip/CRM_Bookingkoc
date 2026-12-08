@@ -35,7 +35,7 @@ export async function updateCampaign(id: string, patch: Record<string, unknown>)
 export async function listCampaignKoc(campaignId: string): Promise<CampaignMember[]> {
   const { data, error } = await getSupabase()
     .from(TABLES.campaignKoc)
-    .select('cast_amount, koc:koc_id (id, name, platform_link, koc_type, status)')
+    .select('cast_amount, status, koc:koc_id (id, name, platform_link, koc_type, status)')
     .eq('campaign_id', campaignId)
     .order('created_at', { ascending: false });
   check(error);
@@ -59,4 +59,10 @@ export async function deleteCampaign(id: string) {
   const { data, error } = await table().delete().eq('id', id).select('id');
   check(error);
   if (!data?.length) throw new HttpError(404, 'Không tìm thấy campaign.');
+}
+
+export async function setStage(campaignId: string, kocId: string, status: string) {
+  const { data, error } = await getSupabase().from(TABLES.campaignKoc).update({ status }).eq('campaign_id', campaignId).eq('koc_id', kocId).select('id');
+  check(error);
+  if (!data?.length) throw new HttpError(404, 'KOC không có trong campaign.');
 }

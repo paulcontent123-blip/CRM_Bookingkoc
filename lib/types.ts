@@ -81,5 +81,6 @@ export interface KocCampaignList {
 
 export interface CampaignMember {
   cast_amount: number | null;
+  status: string;
   koc: { id: string; name: string; platform_link: string | null; koc_type: string; status: string };
 }

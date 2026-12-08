@@ -33,17 +33,20 @@ async function readSheet(url: string) {
   return Papa.parse<Record<string, string>>(text, { header: true, skipEmptyLines: 'greedy' });
 }
 
+interface Existing { id: string; name: string; followers: number | null; cast_tt: number | null; channels: { link?: string; followers?: number | null; cast_tt?: number | null }[] }
+
+/** link đã chuẩn hoá -> KOC; null nếu nhiều KOC cùng dùng link (không tự cập nhật được). */
 async function existingLinks() {
-  const seen = new Set<string>();
+  const seen = new Map<string, Existing | null>();
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await getSupabase().from(TABLES.koc).select('platform_link,channels').order('id').range(from, from + 999);
+    const { data, error } = await getSupabase().from(TABLES.koc).select('id,name,followers,cast_tt,platform_link,channels').order('id').range(from, from + 999);
     check(error);
-    for (const k of data!) for (const l of [k.platform_link, ...(k.channels || []).map((c: { link?: string }) => c.link)]) { const n = normLink(l); if (n) seen.add(n); }
+    for (const k of data!) for (const l of [k.platform_link, ...(k.channels || []).map((c: { link?: string }) => c.link)]) { const n = normLink(l); if (n) seen.set(n, seen.has(n) && seen.get(n)?.id !== k.id ? null : k); }
     if (data!.length < 1000) return seen;
   }
 }
 
-export async function importSheet(url: string, apply: boolean) {
+export async function importSheet(url: string, apply: boolean, updateExisting = false) {
   const { data, meta } = await readSheet(url);
   const headers = (meta.fields || []).map((f) => f.trim().toLowerCase().normalize('NFC'));
   if (!headers.some((h) => COLUMNS.link.includes(h))) throw new HttpError(400, 'Sheet thiếu cột "Link TikTok" (hoặc "LINK KOC") ở dòng đầu tiên.');
@@ -51,14 +54,24 @@ export async function importSheet(url: string, apply: boolean) {
 
   const existing = await existingLinks();
   const inSheet = new Set<string>();
+  const updates: { koc: Existing; key: string; followers?: number; cast_tt?: number }[] = [];
   let noLink = 0, already = 0, repeated = 0;
   const rows = data.flatMap((row) => {
     const link = normalizePlatformUrl(pick(row, COLUMNS.link)).slice(0, 500);
     const key = normLink(link);
     if (!key) { noLink++; return []; }
-    if (existing.has(key)) { already++; return []; }
     if (inSheet.has(key)) { repeated++; return []; }
     inSheet.add(key);
+    if (existing.has(key)) {
+      already++;
+      const koc = existing.get(key);
+      const followers = parseFollowers(pick(row, COLUMNS.followers));
+      const cast = parseFollowers(pick(row, COLUMNS.cast));
+      // Ô trống trong sheet không xoá dữ liệu đang có.
+      const change = { ...(followers && followers !== koc?.followers ? { followers } : {}), ...(cast && cast !== koc?.cast_tt ? { cast_tt: cast } : {}) };
+      if (koc && Object.keys(change).length) updates.push({ koc, key, ...change });
+      return [];
+    }
     return [{
       name: (pick(row, COLUMNS.name) || 'KOC Import').slice(0, 200),
       platform_link: /^https?:\/\//i.test(link) ? link : `https://${link}`,
@@ -77,5 +90,13 @@ export async function importSheet(url: string, apply: boolean) {
       source_sheets: [url.slice(0, 80)],
     })))).error);
   }
-  return { applied: apply, total: data.length, add: rows.length, already, repeated, noLink, preview: rows.slice(0, 200) };
+  if (apply && updateExisting) {
+    for (const u of updates) {
+      const change = { ...(u.followers ? { followers: u.followers } : {}), ...(u.cast_tt ? { cast_tt: u.cast_tt } : {}) };
+      const channels = (u.koc.channels || []).map((c) => (normLink(c.link) === u.key ? { ...c, ...change } : c));
+      check((await getSupabase().from(TABLES.koc).update({ ...change, channels }).eq('id', u.koc.id)).error);
+    }
+  }
+  const changes = updates.slice(0, 200).map((u) => ({ id: u.koc.id, name: u.koc.name, followers: u.followers ? [u.koc.followers, u.followers] : null, cast_tt: u.cast_tt ? [u.koc.cast_tt, u.cast_tt] : null }));
+  return { applied: apply, update: updates.length, changes, total: data.length, add: rows.length, already, repeated, noLink, preview: rows.slice(0, 200) };
 }

@@ -5,6 +5,7 @@ import { KocStatusBadge } from '@/components/badges';
 import { useCrm } from '@/components/CrmProvider';
 import { errorText, send, api } from '@/lib/api-client';
 import { fmtMoney, shortLink } from '@/lib/format';
+import { STAGES } from '@/lib/stages';
 import type { CampaignMember, Koc } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
 
@@ -55,6 +56,15 @@ export default function CampaignMembers({ campaignId }: { campaignId: string }) 
     setBusy(false);
   }
 
+  async function setStage(kocId: string, status: string) {
+    try {
+      await send('PATCH', `/campaigns/${campaignId}/koc`, { koc_id: kocId, status });
+      kocChanged();
+    } catch (e) {
+      toast(errorText(e), 'red');
+    }
+  }
+
   return (
     <>
       <div style={heading}>➕ Thêm KOC vào campaign</div>
@@ -79,10 +89,13 @@ export default function CampaignMembers({ campaignId }: { campaignId: string }) 
       <div style={heading}>👥 KOC trong campaign ({members.data?.length ?? '…'})</div>
       {members.error && <div style={{ color: 'var(--red)', fontSize: 13 }}>{members.error}</div>}
       {members.data?.length === 0 && <div style={{ color: 'var(--fg3)', fontSize: 13 }}>Chưa có KOC nào.</div>}
-      {members.data?.map(({ koc, cast_amount }) => (
+      {members.data?.map(({ koc, cast_amount, status }) => (
         <div key={koc.id} style={line}>
           <Name name={koc.name} link={koc.platform_link} />
-          {koc.status && <KocStatusBadge status={koc.status} />}
+          {koc.status === 'blacklisted' && <KocStatusBadge status={koc.status} />}
+          <select aria-label={'Tiến độ ' + koc.name} value={status || 'pending'} style={{ width: 140 }} onChange={(e) => setStage(koc.id, e.target.value)}>
+            {STAGES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
           <span style={{ width: 70, textAlign: 'right', color: 'var(--green)' }}>{fmtMoney(cast_amount) || '—'}</span>
           <button
             className="btn btn-ghost btn-xs"

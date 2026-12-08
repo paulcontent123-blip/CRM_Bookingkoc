@@ -58,6 +58,27 @@ export default function KocDuplicatesModal() {
     const msg = `Gộp ${others.map((o) => `"${o.name}"`).join(', ')} vào "${keeper.name}"?\n\n- Ô trống của bản giữ lại được điền từ bản kia\n- Kênh và campaign được cộng gộp\n- Bản còn lại bị xóa (có lưu bản sao trong nhật ký)\n\nTiếp tục?`;
     if (window.confirm(msg)) run(() => send('POST', '/koc/duplicates/merge', { keep_id: keepId, remove_ids: others.map((o) => o.id) }), '✅ Đã gộp KOC');
   }
+  async function mergeSafeGroups() {
+    setBusy(true);
+    try {
+      let r = await send<{ merged: number; remaining: number; items: { name: string }[] }>('POST', '/koc/duplicates/merge-safe', { apply: false });
+      const sample = r.items.slice(0, 10).map((x) => '• ' + x.name).join('\n');
+      if (!r.remaining) toast('Không còn nhóm nào cùng tên, cùng loại', 'red');
+      else if (window.confirm(`Gộp ${r.remaining} nhóm CÙNG TÊN, CÙNG LOẠI?\n${sample}${r.remaining > 10 ? '\n…' : ''}\n\nBản bị gộp được lưu trong nhật ký.`)) {
+        let total = 0;
+        do {
+          r = await send('POST', '/koc/duplicates/merge-safe', { apply: true });
+          total += r.merged;
+        } while (r.merged > 0 && r.remaining > 0);
+        toast(`✅ Đã gộp ${total} nhóm`, 'green');
+      }
+    } catch (e) {
+      toast(errorText(e), 'red');
+    }
+    kocChanged();
+    setVersion((v) => v + 1);
+    setBusy(false);
+  }
   function ignore() {
     if (window.confirm('Đánh dấu nhóm này KHÔNG phải trùng? Nhóm sẽ biến mất khỏi danh sách cảnh báo.')) run(() => send('POST', '/koc/duplicates/ignore', { link: g.link }), '✅ Đã bỏ qua nhóm này');
   }
@@ -77,6 +98,7 @@ export default function KocDuplicatesModal() {
         </>
       }
     >
+      <button className="btn btn-ghost btn-sm" style={{ marginBottom: 10 }} disabled={busy} onClick={mergeSafeGroups}>⚡ Gộp nhanh các nhóm cùng tên, cùng loại</button>
       <p style={{ fontSize: 12, color: 'var(--fg2)', marginBottom: 8, overflowWrap: 'anywhere' }}>Trùng link: <strong>{g.link}</strong></p>
       {(names.size > 1 || types.size > 1) && (
         <div style={{ background: 'var(--amber-bg)', border: '1px solid var(--amber)', borderRadius: 8, padding: '8px 12px', fontSize: 12, marginBottom: 10 }}>
