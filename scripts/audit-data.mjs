@@ -1,0 +1,22 @@
+// Báo cáo chất lượng dữ liệu (chỉ đọc). node --env-file=.env scripts/audit-data.mjs
+import { createClient } from '@supabase/supabase-js';
+const db = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+const pull = async (t, cols) => { let all = [], from = 0; for (;;) { const { data, error } = await db.from(t).select(cols).range(from, from + 999); if (error) throw error; all = all.concat(data); if (data.length < 1000) break; from += 1000; } return all; };
+const k = await pull('koc', 'id,name,koc_type,followers,cast_tt,cast_hd,region,tinh_thanh,status,platform_link');
+const c = await pull('campaigns', 'id,name,brand_name,total_budget,start_date,end_date,status,koc_count');
+const cnt = (arr, f) => { const m = {}; for (const x of arr) { const v = f(x); m[v] = (m[v] || 0) + 1; } return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+console.log('KOC:', k.length, '| campaigns:', c.length);
+console.log('region:', cnt(k, (x) => x.region || '(trống)').slice(0, 12));
+console.log('tinh_thanh top:', cnt(k, (x) => x.tinh_thanh || '(trống)').slice(0, 10));
+console.log('status:', cnt(k, (x) => x.status || '(trống)'));
+const fol = k.filter((x) => x.followers).sort((a, b) => b.followers - a.followers);
+console.log('followers cao nhất:', fol.slice(0, 8).map((x) => [x.name, x.followers, x.koc_type]));
+console.log('followers = 0/trống:', k.length - fol.length);
+const cs = k.filter((x) => x.cast_tt > 0).sort((a, b) => a.cast_tt - b.cast_tt);
+console.log('cast_tt có giá trị:', cs.length, '| nhỏ nhất:', cs.slice(0, 10).map((x) => [x.name, x.cast_tt]));
+console.log('cast_tt lớn nhất:', cs.slice(-6).map((x) => [x.name, x.cast_tt]));
+console.log('cast_tt < 1000:', cs.filter((x) => x.cast_tt < 1000).length, '| từ 1000 đến 9999:', cs.filter((x) => x.cast_tt >= 1000 && x.cast_tt < 10000).length);
+console.log('tên trống/"(chưa có tên)":', k.filter((x) => !x.name || x.name === '(chưa có tên)').length, '| không link:', k.filter((x) => !x.platform_link).length);
+console.log('campaign thiếu brand:', c.filter((x) => !x.brand_name).length, '| thiếu ngân sách:', c.filter((x) => !x.total_budget).length, '| thiếu ngày:', c.filter((x) => !x.start_date).length);
+console.log('campaign status:', cnt(c, (x) => x.status));
+console.log('campaign 0 KOC:', c.filter((x) => !x.koc_count).length, '| tên trùng:', cnt(c, (x) => x.name.trim().toLowerCase()).filter((e) => e[1] > 1).length);

@@ -1,11 +1,14 @@
 'use client';
 
 import { CampaignStatusBadge } from '@/components/badges';
+import CampaignFormModal from '@/components/campaigns/CampaignFormModal';
+import { useCrm } from '@/components/CrmProvider';
 import Modal from '@/components/Modal';
 import type { KocCampaignList } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
 
 export default function KocCampaignsModal({ id }: { id: string }) {
+  const { openModal } = useCrm();
   const { data, error } = useApi<KocCampaignList>(`/koc/${id}/campaigns`);
   if (!data) return <Modal title="📋 Campaigns">{error || '⏳ Đang tải...'}</Modal>;
   const details = data.items;
@@ -20,7 +23,7 @@ export default function KocCampaignsModal({ id }: { id: string }) {
           {camp?.brand_name && camp.brand_name !== name && <span style={{ fontSize: 11, color: 'var(--fg3)' }}>{camp.brand_name}</span>}
           {camp
             ? <CampaignStatusBadge status={camp.status} />
-            : <span style={{ fontSize: 10, color: 'var(--fg3)' }}>—</span>}
+            : <span title="Chưa có campaign này trong hệ thống" style={{ fontSize: 10, color: 'var(--fg3)' }}>— chưa có</span>}
         </div>
       </div>
     ));
@@ -32,6 +35,12 @@ export default function KocCampaignsModal({ id }: { id: string }) {
         {cancelled.length > 0 && <span style={{ color: 'var(--fg3)', fontSize: 12 }}> (+{cancelled.length} đã hủy, không tính)</span>}
       </div>
       {active.length ? <div style={{ marginBottom: 12 }}>{rows(active)}</div> : <div style={{ color: 'var(--fg3)', fontSize: 13, marginBottom: 12 }}>Chưa có campaign nào.</div>}
+      {details.some((d) => !d.camp) && (
+        <div style={{ fontSize: 12, color: 'var(--fg3)', marginBottom: 10 }}>
+          &quot;— chưa có&quot;: tên campaign lấy từ dữ liệu cũ của KOC, chưa có campaign trùng tên trong hệ thống.
+          <button className="btn btn-ghost btn-sm" style={{ marginLeft: 6 }} onClick={() => openModal(<CampaignFormModal key="new" />)}>+ Tạo campaign</button>
+        </div>
+      )}
       {cancelled.length > 0 && (
         <div style={{ marginTop: 8 }}>
           <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--fg3)', textTransform: 'uppercase', marginBottom: 4 }}>Đã hủy (không tính)</div>

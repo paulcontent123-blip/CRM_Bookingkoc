@@ -13,7 +13,9 @@ export default function AnalyticsPage() {
   const { campaigns, kocVersion } = useCrm();
   const { data } = useApi<KocStats>('/stats', kocVersion);
   if (!data) return <div className="page-header"><p>⏳ Đang tải...</p></div>;
-  const top5 = Object.entries(data.byRegion).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  // 'Khác' là KOC chưa có khu vực: không đưa vào biểu đồ, chỉ ghi chú số lượng bên dưới.
+  const unknownRegion = data.byRegion['Khác'] || 0;
+  const top5 = Object.entries(data.byRegion).filter(([r]) => r !== 'Khác').sort((a, b) => b[1] - a[1]).slice(0, 5);
   const max = top5[0]?.[1] || 1;
 
   const stats: [string, React.ReactNode, string?][] = [
@@ -39,6 +41,8 @@ export default function AnalyticsPage() {
               </div>
             </div>
           ))}
+          {!top5.length && <div style={{ fontSize: 13, color: 'var(--fg3)' }}>Chưa có KOC nào có khu vực.</div>}
+          {unknownRegion > 0 && <div style={{ marginTop: 10, fontSize: 12, color: 'var(--fg3)' }}>Chưa có khu vực: {unknownRegion} / {data.total} KOC (không hiển thị trong biểu đồ)</div>}
         </div>
         <div style={panel}>
           <div style={title}>Phân loại KOC</div>
