@@ -38,7 +38,7 @@ export default function DashboardPage() {
       <div className="stats-row">
         <div className="stat-card"><div className="label">Tổng KOC</div><div className="value" style={{ color: 'var(--org)' }}>{fmtNum(total)}</div><div className="sub">+{byType.booking || 0} booking mới</div></div>
         <div className="stat-card"><div className="label">Đang active</div><div className="value" style={{ color: 'var(--green)' }}>{fmtNum(active)}</div><div className="sub">{total ? Math.round((active / total) * 100) : 0}% tổng số</div></div>
-        <div className="stat-card"><div className="label">Campaigns</div><div className="value">{campaigns.length}</div><div className="sub">{campaigns.filter((c) => c.status === 'active').length} đang chạy</div></div>
+        <div className="stat-card"><div className="label">Campaigns</div><div className="value">{campaigns.length}</div><div className="sub">{campaigns.filter((c) => c.status === 'active').length} đang triển khai</div></div>
         {budget > 0 && <div className="stat-card"><div className="label">Tổng ngân sách</div><div className="value" style={{ color: 'var(--blue)', fontSize: 18 }}>{fmtMoney(budget)}</div><div className="sub">tất cả campaigns</div></div>}
       </div>
       <div style={{ padding: '0 24px 20px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 16 }}>

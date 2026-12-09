@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CampaignProgressBadge } from '@/components/badges';
+import { CAMPAIGN_STATUS, CampaignStatusBadge } from '@/components/badges';
 import CampaignDetailModal from '@/components/campaigns/CampaignDetailModal';
 import CampaignFormModal from '@/components/campaigns/CampaignFormModal';
 import { useCrm } from '@/components/CrmProvider';
@@ -28,9 +28,7 @@ export default function CampaignsPage() {
         <input type="text" placeholder="🔍 Tìm campaign..." style={{ width: 220 }} value={search} onChange={(e) => setSearch(e.target.value)} />
         <select value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">Tất cả trạng thái</option>
-          <option value="active">🟡 Đang triển khai</option>
-          <option value="completed">✅ Đã hoàn tất</option>
-          <option value="cancelled">❌ Cancel</option>
+          {['active', 'completed', 'cancelled'].map((s) => <option key={s} value={s}>{CAMPAIGN_STATUS[s][1]}</option>)}
         </select>
         <button className="btn btn-primary btn-sm" style={{ marginLeft: 'auto' }} onClick={() => openModal(<CampaignFormModal key="new" />)}>+ Campaign mới</button>
       </div>
@@ -43,7 +41,7 @@ export default function CampaignsPage() {
                 <td style={{ color: 'var(--fg3)' }}>{index + 1}</td>
                 <td style={{ cursor: 'pointer' }} onClick={() => openModal(<CampaignDetailModal id={c.id} />)}><div style={{ fontWeight: 600 }}>{c.name}</div></td>
                 {showBrand && <td>{c.brand_name || '—'}</td>}
-                <td><CampaignProgressBadge status={c.status} /></td>
+                <td><CampaignStatusBadge status={c.status} /></td>
                 <td className="mono" style={{ textAlign: 'center' }}>{c.koc_count || 0}</td>
                 {showBudget && <td className="mono">{fmtMoney(c.total_budget) || '—'}</td>}
                 {showDate && <td style={{ fontSize: 12, color: 'var(--fg3)' }}>{c.start_date || '—'}</td>}

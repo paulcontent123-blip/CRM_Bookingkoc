@@ -15,18 +15,15 @@ export function KocTypeBadge({ type, fallback = false }: { type?: string; fallba
   return <span className={`badge badge-${type}`}>{icons[type] || type}</span>;
 }
 
-export function CampaignStatusBadge({ status }: { status?: string }) {
-  const m: Record<string, string> = { active: '🟢 Active', planning: '🔵 Planning', completed: '✅ Done', cancelled: '❌ Huỷ' };
-  return <span className={`badge badge-${status}`}>{(status && m[status]) || status || '—'}</span>;
-}
+/** Nhãn trạng thái campaign: mọi màn hình dùng chung ở đây. */
+export const CAMPAIGN_STATUS: Record<string, [cls: string, label: string]> = {
+  active: ['badge-pending', '🟡 Đang triển khai'],
+  completed: ['badge-active', '✅ Đã hoàn tất'],
+  cancelled: ['badge-blacklisted', '❌ Đã hủy'],
+  planning: ['badge-data_only', '🔵 Lên kế hoạch'],
+};
 
-export function CampaignProgressBadge({ status }: { status?: string }) {
-  const m: Record<string, [string, string]> = {
-    active: ['badge-pending', '🟡 Đang triển khai'],
-    completed: ['badge-active', '✅ Đã hoàn tất'],
-    cancelled: ['badge-blacklisted', '❌ Cancel'],
-    planning: ['badge-data_only', '🔵 Planning'],
-  };
-  const [cls, label] = (status && m[status]) || ['badge-data_only', status || '—'];
+export function CampaignStatusBadge({ status }: { status?: string }) {
+  const [cls, label] = (status && CAMPAIGN_STATUS[status]) || ['badge-data_only', status || '—'];
   return <span className={`badge ${cls}`}>{label}</span>;
 }

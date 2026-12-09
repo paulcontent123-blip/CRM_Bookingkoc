@@ -1,10 +1,9 @@
 'use client';
 
+import { CampaignStatusBadge } from '@/components/badges';
 import Modal from '@/components/Modal';
 import type { KocCampaignList } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
-
-const ICONS: Record<string, string> = { active: '🟢', completed: '✅', cancelled: '❌', deal: '🤝' };
 
 export default function KocCampaignsModal({ id }: { id: string }) {
   const { data, error } = useApi<KocCampaignList>(`/koc/${id}/campaigns`);
@@ -20,7 +19,7 @@ export default function KocCampaignsModal({ id }: { id: string }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {camp?.brand_name && camp.brand_name !== name && <span style={{ fontSize: 11, color: 'var(--fg3)' }}>{camp.brand_name}</span>}
           {camp
-            ? <span style={{ fontSize: 11 }}>{ICONS[camp.status || ''] || '📁'} {camp.status}</span>
+            ? <CampaignStatusBadge status={camp.status} />
             : <span style={{ fontSize: 10, color: 'var(--fg3)' }}>—</span>}
         </div>
       </div>

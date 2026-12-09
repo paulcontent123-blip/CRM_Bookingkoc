@@ -1,5 +1,6 @@
 'use client';
 
+import { CAMPAIGN_STATUS } from '@/components/badges';
 import { useState } from 'react';
 import { useCrm } from '@/components/CrmProvider';
 import Modal from '@/components/Modal';
@@ -58,9 +59,7 @@ export default function CampaignFormModal({ id }: { id?: string }) {
         <div className="form-group"><label>Brand</label><input value={form.brand_name} onChange={set('brand_name')} placeholder="Tên nhãn hàng" /></div>
         <div className="form-group"><label>Trạng thái</label>
           <select value={form.status} onChange={set('status')}>
-            <option value="active">🟡 Đang triển khai</option>
-            <option value="completed">✅ Đã hoàn tất</option>
-            <option value="cancelled">❌ Cancel</option>
+            {['active', 'completed', 'cancelled'].map((s) => <option key={s} value={s}>{CAMPAIGN_STATUS[s][1]}</option>)}
           </select>
         </div>
         <div className="form-group"><label>Ngân sách (VND)</label><input type="number" value={form.total_budget} onChange={set('total_budget')} /></div>
