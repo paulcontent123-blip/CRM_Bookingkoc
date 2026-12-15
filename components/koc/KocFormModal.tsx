@@ -5,6 +5,7 @@ import { useCrm } from '@/components/CrmProvider';
 import Modal from '@/components/Modal';
 import { CATEGORIES, PLATFORMS, REGIONS, SPECIAL_TYPES } from '@/lib/constants';
 import { api, errorText, send } from '@/lib/api-client';
+import { FEE_TYPE_LABELS, FEE_TYPES } from '@/lib/fee';
 import { normalizePlatformUrl, parseFollowers } from '@/lib/format';
 import type { Channel, Koc } from '@/lib/types';
 
@@ -32,6 +33,10 @@ export default function KocFormModal({ koc }: { koc?: Koc }) {
     phone: koc?.phone || '',
     bank_info: koc?.bank_info || '',
     notes: koc?.notes || '',
+    fee_type: koc?.fee_type || '',
+    fee_from: koc?.fee_type === 'range' ? String(koc.cast_tt || '') : '',
+    fee_max: String(koc?.fee_max || ''),
+    fee_note: koc?.fee_note || '',
   }));
   const [rows, setRows] = useState<Row[]>(() => {
     if (!koc) return [emptyRow(0)];
@@ -65,12 +70,22 @@ export default function KocFormModal({ koc }: { koc?: Koc }) {
     if (!isEdit && !channels.length) return toast('⚠️ Cần ít nhất 1 kênh có link', 'red');
 
     const first = channels[0];
+    const { fee_type, fee_from, fee_max, fee_note, ...fields } = form;
+    const range = fee_type === 'range';
+    const from = parseInt(fee_from) || 0;
+    const to = parseInt(fee_max) || 0;
+    if (range && (!to || to < from)) return toast('⚠️ Khoảng giá: "Đến" phải lớn hơn hoặc bằng "Từ"', 'red');
+
     const data: Partial<Koc> & { name: string } = {
-      ...form,
+      ...fields,
+      fee_type: fee_type || null,
+      fee_max: range ? to : null,
+      fee_note: fee_type === 'deal' ? fee_note.trim() || null : null,
       name,
       followers: parseFollowers(form.followers),
       channels,
       ...(first && { platform_link: first.link, platform_type: first.platform, cast_tt: first.cast_tt, cast_hd: first.cast_hd }),
+      ...(range && { cast_tt: from }),
     };
     // Không đổi loại nếu chỉ thuộc nhóm Influencer (booking, historical...).
     if (koc && form.koc_type === 'influencer' && !SPECIAL_TYPES.includes(koc.koc_type || '')) data.koc_type = koc.koc_type;
@@ -153,13 +168,27 @@ export default function KocFormModal({ koc }: { koc?: Koc }) {
               {PLATFORMS.map((p) => <option key={p} value={p}>{p}</option>)}
             </select>
             <input value={r.link} placeholder="Link kênh" style={{ flex: 1, minWidth: 140, width: 'auto' }} onChange={(e) => setRow(r.key, { link: e.target.value })} onBlur={() => onLinkBlur(r)} />
-            <input type="number" value={r.cast_tt} placeholder="Cast TT" style={{ width: 100 }} onChange={(e) => setRow(r.key, { cast_tt: e.target.value })} />
-            <input type="number" value={r.cast_hd} placeholder="Cast HĐ" style={{ width: 100 }} onChange={(e) => setRow(r.key, { cast_hd: e.target.value })} />
+            <input type="number" value={r.cast_tt} placeholder="Cast báo giá" style={{ width: 100 }} onChange={(e) => setRow(r.key, { cast_tt: e.target.value })} />
+            <input type="number" value={r.cast_hd} placeholder="Phí HĐ" style={{ width: 100 }} onChange={(e) => setRow(r.key, { cast_hd: e.target.value })} />
             <button title="Xóa kênh" style={{ background: 'none', color: 'var(--red)', fontSize: 16, padding: '0 4px' }} onClick={() => setRows((l) => l.filter((x) => x.key !== r.key))}>✕</button>
             {dupes[r.key] && <div style={{ width: '100%', fontSize: 12, color: 'var(--amber)' }}>⚠️ Link này đã có ở KOC: <strong>{dupes[r.key]}</strong></div>}
           </div>
         ))}
         <button className="btn btn-ghost btn-sm" style={{ marginTop: 6 }} onClick={() => { setRows((l) => [...l, emptyRow(nextKey)]); setNextKey((n) => n + 1); }}>➕ Thêm kênh</button>
+      </div>
+
+      <div className="form-grid" style={{ marginTop: 10 }}>
+        <div className="form-group"><label>Hình thức phí (cast báo giá)</label>
+          <select value={form.fee_type} onChange={set('fee_type')}>
+            <option value="">Số tiền cụ thể (nhập ở kênh)</option>
+            {FEE_TYPES.map((t) => <option key={t} value={t}>{FEE_TYPE_LABELS[t]}</option>)}
+          </select>
+        </div>
+        {form.fee_type === 'range' && <>
+          <div className="form-group"><label>Từ (VND)</label><input type="number" value={form.fee_from} onChange={set('fee_from')} placeholder="VD: 2000000" /></div>
+          <div className="form-group"><label>Đến (VND)</label><input type="number" value={form.fee_max} onChange={set('fee_max')} placeholder="VD: 3000000" /></div>
+        </>}
+        {form.fee_type === 'deal' && <div className="form-group"><label>Ghi chú thỏa thuận</label><input value={form.fee_note} onChange={set('fee_note')} placeholder="VD: tùy số video" /></div>}
       </div>
 
       <div className="form-grid" style={{ marginTop: 10 }}>

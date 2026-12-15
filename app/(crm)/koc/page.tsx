@@ -10,6 +10,7 @@ import KocGrid from '@/components/koc/KocGrid';
 import KocTable from '@/components/koc/KocTable';
 import Pagination from '@/components/Pagination';
 import { CATEGORIES, INFLUENCER_TYPES, KOC_PER_PAGE } from '@/lib/constants';
+import { FEE_FILTERS } from '@/lib/fee';
 import { fmtNum } from '@/lib/format';
 import { errorText, send } from '@/lib/api-client';
 import type { Koc, KocFilters, KocStats } from '@/lib/types';
@@ -30,7 +31,7 @@ export default function KocPage() {
     return () => clearTimeout(t);
   }, [filters.search]);
 
-  const query = new URLSearchParams({ search, platform: filters.platform, status: filters.status, type: filters.type, category: filters.category, page: String(filters.page) });
+  const query = new URLSearchParams({ search, platform: filters.platform, status: filters.status, type: filters.type, category: filters.category, fee: filters.fee, kind: filters.kind, worked: filters.worked, page: String(filters.page) });
   const list = useApi<{ rows: Koc[]; total: number; page: number }>(`/koc?${query}`, kocVersion);
   const stats = useApi<KocStats>('/stats', kocVersion).data;
   const dups = useApi<{ count: number }>(user?.role === 'admin' ? '/koc/duplicates' : '', kocVersion);
@@ -80,6 +81,18 @@ export default function KocPage() {
           <option value="">Tất cả nhãn</option>
           {[...CATEGORIES.slice(0, -1), 'Game/Streamer', 'Khác'].map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
+        <select value={filters.fee} onChange={(e) => set({ fee: e.target.value })}>
+          <option value="">Tất cả mức phí</option>
+          {FEE_FILTERS.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}
+        </select>
+        <select value={filters.kind} onChange={(e) => set({ kind: e.target.value })}>
+          <option value="">Mọi dạng kênh</option>
+          <option value="page">📄 Fanpage / trang Facebook</option>
+          <option value="group">👥 Group Facebook</option>
+        </select>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, cursor: 'pointer' }} title="Có ít nhất 1 campaign">
+          <input type="checkbox" style={{ width: 'auto' }} checked={!!filters.worked} onChange={(e) => set({ worked: e.target.checked ? '1' : '' })} /> Đã hợp tác
+        </label>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
           <button className={`btn btn-sm ${filters.view === 'table' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setFilters({ view: 'table' })}>☰ Bảng</button>
           <button className={`btn btn-sm ${filters.view === 'grid' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setFilters({ view: 'grid' })}>⊞ Lưới</button>

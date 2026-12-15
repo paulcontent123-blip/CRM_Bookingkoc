@@ -1,10 +1,11 @@
 'use client';
 
+import ProfileLink from '@/components/ProfileLink';
 import { useEffect, useState } from 'react';
 import { KocStatusBadge } from '@/components/badges';
 import { useCrm } from '@/components/CrmProvider';
 import { errorText, send, api } from '@/lib/api-client';
-import { fmtMoney, shortLink } from '@/lib/format';
+import { fmtMoney } from '@/lib/format';
 import { STAGES } from '@/lib/stages';
 import type { CampaignMember, Koc } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
@@ -16,7 +17,7 @@ function Name({ name, link }: { name: string; link?: string | null }) {
   return (
     <div style={{ flex: 1, minWidth: 0 }}>
       <div style={{ fontWeight: 600 }}>{name}</div>
-      <div style={{ fontSize: 11, color: 'var(--fg3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{shortLink(link)}</div>
+      <div style={{ fontSize: 11, color: 'var(--fg3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><ProfileLink url={link} /></div>
     </div>
   );
 }

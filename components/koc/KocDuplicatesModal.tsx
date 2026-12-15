@@ -1,5 +1,6 @@
 'use client';
 
+import { fmtQuote } from '@/lib/fee';
 import { useState } from 'react';
 import { useCrm } from '@/components/CrmProvider';
 import Modal from '@/components/Modal';
@@ -19,8 +20,8 @@ const ROWS: Row[] = [
   ['Khu vực', (k) => txt(k.region)],
   ['Danh mục', (k) => txt(k.category)],
   ['Followers', (k) => fmtFollowers(k.followers)],
-  ['Cast TT', (k) => fmtMoney(k.cast_tt) || ''],
-  ['Cast HĐ', (k) => fmtMoney(k.cast_hd) || ''],
+  ['Cast báo giá', (k) => fmtQuote(k) || ''],
+  ['Phí hợp đồng', (k) => fmtMoney(k.cast_hd) || ''],
   ['SĐT', (k) => txt(k.phone)],
   ['Email', (k) => txt(k.email)],
   ['STK', (k) => txt(k.bank_info || k.bank_account)],

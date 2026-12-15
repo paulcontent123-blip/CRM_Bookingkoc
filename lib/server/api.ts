@@ -2,11 +2,11 @@ import 'server-only';
 import { NextResponse } from 'next/server';
 import { ZodError, type ZodType, type ZodTypeDef } from 'zod';
 import type { Role, SessionUser } from '@/types/auth';
+import { prepareLog } from './activity';
 import { getSessionUser } from './auth';
 
 export const ok = <T>(data: T, status = 200) => NextResponse.json({ data }, { status });
 export const fail = (message: string, status = 400) => NextResponse.json({ error: message }, { status });
-export const notImplemented = () => fail('Chức năng chưa được triển khai.', 501);
 
 export class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -42,7 +42,10 @@ export function route(fn: (args: { req: Request; params: Record<string, string>;
     try {
       const auth = await requireUser(role);
       if (auth.error) return auth.error;
-      return await fn({ req, params: await ctx.params, user: auth.user });
+      const log = req.method === 'GET' ? null : await prepareLog(req, auth.user);
+      const res = await fn({ req, params: await ctx.params, user: auth.user });
+      await log?.(res);
+      return res;
     } catch (e) {
       return toError(e);
     }

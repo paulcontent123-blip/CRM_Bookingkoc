@@ -1,9 +1,11 @@
 'use client';
 
+import ProfileLink from '@/components/ProfileLink';
 import { KocStatusBadge, KocTypeBadge } from '@/components/badges';
 import { useCrm } from '@/components/CrmProvider';
 import PlatformIcon from '@/components/PlatformIcon';
-import { fmtFollowers, fmtMoney, shortLink } from '@/lib/format';
+import { fmtQuote } from '@/lib/fee';
+import { fmtFollowers, fmtMoney } from '@/lib/format';
 import type { Koc } from '@/lib/types';
 import KocCampaignsModal from './KocCampaignsModal';
 import KocDetailModal from './KocDetailModal';
@@ -15,7 +17,7 @@ export default function KocTable({ rows, start, selected, onSelect }: { rows: Ko
     <div className="table-wrap" style={{ padding: '0 24px' }}>
       <table>
         <thead>
-          <tr><th style={{ width: 32 }}><input type="checkbox" title="Chọn cả trang" style={{ width: 'auto' }} checked={all} onChange={() => onSelect(rows.map((k) => k.id), !all)} /></th><th>#</th><th>Tên KOC</th><th>Platform</th><th>Loại</th><th>Followers</th><th>Cast TT</th><th>Khu vực</th><th>Trạng thái</th><th>Campaigns</th></tr>
+          <tr><th style={{ width: 32 }}><input type="checkbox" title="Chọn cả trang" style={{ width: 'auto' }} checked={all} onChange={() => onSelect(rows.map((k) => k.id), !all)} /></th><th>#</th><th>Tên KOC</th><th>Platform</th><th>Loại</th><th>Followers</th><th>Cast báo giá</th><th>Phí hợp đồng</th><th>Khu vực</th><th>Trạng thái</th><th>Campaigns</th></tr>
         </thead>
         <tbody>
           {rows.map((k, index) => (
@@ -24,7 +26,7 @@ export default function KocTable({ rows, start, selected, onSelect }: { rows: Ko
               <td style={{ color: 'var(--fg3)' }}>{start + index + 1}</td>
               <td>
                 <div style={{ fontWeight: 600, fontSize: 13 }}>{k.name}</div>
-                <div style={{ fontSize: 11, color: 'var(--fg3)' }}>{shortLink(k.platform_link)}</div>
+                <div style={{ fontSize: 11, color: 'var(--fg3)' }}><ProfileLink url={k.platform_link} /></div>
               </td>
               <td>
                 {k.channels?.length ? (
@@ -35,7 +37,8 @@ export default function KocTable({ rows, start, selected, onSelect }: { rows: Ko
               </td>
               <td><KocTypeBadge type={k.koc_type} fallback /></td>
               <td className="mono">{fmtFollowers(k.followers)}</td>
-              <td className="mono">{k.koc_type === 'freecast' ? <span className="badge badge-freecast">Mẫu+Affiliate</span> : fmtMoney(k.cast_tt) || '—'}</td>
+              <td className="mono">{fmtQuote(k) === 'Mẫu+Affiliate' ? <span className="badge badge-freecast">Mẫu+Affiliate</span> : fmtQuote(k) || '—'}</td>
+              <td className="mono">{fmtMoney(k.cast_hd) || '—'}</td>
               <td>{k.region || k.tinh_thanh || '—'}</td>
               <td><KocStatusBadge status={k.status} /></td>
               <td className="mono" style={{ textAlign: 'center' }}>

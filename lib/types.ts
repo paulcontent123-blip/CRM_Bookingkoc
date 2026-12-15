@@ -23,6 +23,9 @@ export interface Koc {
   followers?: number | null;
   cast_tt?: number | null;
   cast_hd?: number | null;
+  fee_type?: string | null;
+  fee_max?: number | null;
+  fee_note?: string | null;
   platform_link?: string | null;
   platform_type?: string;
   phone?: string | null;
@@ -59,6 +62,9 @@ export interface KocFilters {
   status: string;
   type: string;
   category: string;
+  fee: string;
+  kind: string;
+  worked: string;
   page: number;
   view: 'table' | 'grid';
 }

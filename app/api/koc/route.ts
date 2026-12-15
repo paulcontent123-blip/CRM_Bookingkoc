@@ -9,7 +9,7 @@ export const GET = route(async ({ req }) => {
     platform: p.get('platform') || '',
     status: p.get('status') || '',
     type: p.get('type') || '',
-    category: p.get('category') || '',
+    category: p.get('category') || '', fee: p.get('fee') || '', kind: p.get('kind') || '', worked: p.get('worked') || '',
     page: Number(p.get('page')) || 1,
   }));
 });

@@ -1,9 +1,11 @@
 'use client';
 
+import ProfileLink from '@/components/ProfileLink';
+import { fmtQuote } from '@/lib/fee';
 import { KocStatusBadge, KocTypeBadge } from '@/components/badges';
 import { useCrm } from '@/components/CrmProvider';
 import PlatformIcon from '@/components/PlatformIcon';
-import { avatarColor, fmtFollowers, fmtMoney, initials, safeUrl, shortLink } from '@/lib/format';
+import { avatarColor, fmtFollowers, initials, safeUrl, shortLink } from '@/lib/format';
 import type { Koc } from '@/lib/types';
 import KocDetailModal from './KocDetailModal';
 
@@ -28,7 +30,7 @@ export default function KocGrid({ rows }: { rows: Koc[] }) {
                     </span>
                   ))
                 ) : (
-                  <><PlatformIcon platform={k.platform_type} /> {shortLink(k.platform_link)}</>
+                  <><PlatformIcon platform={k.platform_type} /> <ProfileLink url={k.platform_link} /></>
                 )}
               </div>
             </div>
@@ -39,7 +41,7 @@ export default function KocGrid({ rows }: { rows: Koc[] }) {
           </div>
           <div className="koc-card-stats">
             <span>👥 {fmtFollowers(k.followers) || '—'}</span>
-            <span>💰 {k.koc_type === 'freecast' ? 'Mẫu+Affiliate' : fmtMoney(k.cast_tt) || '—'}</span>
+            <span>💰 {fmtQuote(k) || '—'}</span>
             {(k.region || k.tinh_thanh) && <span>📍 {k.region || k.tinh_thanh}</span>}
           </div>
         </div>

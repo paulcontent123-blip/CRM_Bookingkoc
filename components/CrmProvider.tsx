@@ -8,7 +8,7 @@ import type { SessionUser } from '@/types/auth';
 type ToastType = 'green' | 'red' | undefined;
 interface Toast { id: number; msg: string; type: ToastType }
 
-const DEFAULT_FILTERS: KocFilters = { search: '', platform: '', status: '', type: '', category: '', page: 1, view: 'table' };
+const DEFAULT_FILTERS: KocFilters = { search: '', platform: '', status: '', type: '', category: '', fee: '', kind: '', worked: '', page: 1, view: 'table' };
 
 interface CrmContextValue {
   ready: boolean;

@@ -1,5 +1,7 @@
 'use client';
 
+import { fmtQuote } from '@/lib/fee';
+import Link from 'next/link';
 import { useState } from 'react';
 import { KocStatusBadge, KocTypeBadge } from '@/components/badges';
 import { useCrm } from '@/components/CrmProvider';
@@ -111,6 +113,7 @@ export default function KocDetailModal({ id }: { id: string }) {
       title=""
       footer={
         <>
+          <Link className="btn btn-ghost btn-sm" href={`/koc/${id}`} style={{ textDecoration: 'none' }} onClick={closeModal}>👤 Trang hồ sơ</Link>
           <button className="btn btn-ghost btn-sm" onClick={() => openModal(<KocFormModal key={`edit-${id}`} koc={k} />)}>✏️ Sửa</button>
           <button className={`btn btn-sm ${blacklisted ? 'btn-ghost' : 'btn-danger'}`} onClick={toggleBlacklist}>{blacklisted ? '✅ Bỏ Blacklist' : '🚫 Blacklist'}</button>
           {user?.role === 'admin' && <button className="btn btn-danger btn-sm" onClick={remove}>🗑️ Xóa</button>}
@@ -140,7 +143,7 @@ export default function KocDetailModal({ id }: { id: string }) {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 1, background: 'var(--border)', margin: '-1px 0 14px' }}>
         <div style={stat}><div style={{ fontSize: 20, fontWeight: 800, color: 'var(--org)' }}>{fmtFollowers(k.followers) || '—'}</div><div style={statLabel}>Followers</div></div>
-        <div style={stat}><div style={{ fontSize: 18, fontWeight: 800, color: 'var(--green)' }}>{k.koc_type === 'freecast' ? 'Mẫu+Affiliate' : fmtMoney(k.cast_tt) || '—'}</div><div style={statLabel}>Cast TT</div></div>
+        <div style={stat}><div style={{ fontSize: 18, fontWeight: 800, color: 'var(--green)' }}>{fmtQuote(k) || '—'}</div><div style={statLabel}>Cast báo giá</div></div>
         <div style={{ ...stat, cursor: 'pointer' }} title="Xem danh sách campaigns" onClick={() => openModal(<KocCampaignsModal id={id} />)}>
           <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--org)', textDecoration: 'underline dotted' }}>{k.total_campaigns || 0}</div>
           <div style={statLabel}>Campaigns 📋</div>
@@ -165,7 +168,7 @@ export default function KocDetailModal({ id }: { id: string }) {
                   <div style={{ fontSize: 12, color: 'var(--fg2)' }}>👥 {fmtFollowers(c.followers) || '—'}</div>
                   <div style={{ fontSize: 12, color: 'var(--green)' }}>
                     💰 {hd || tt || '—'}
-                    {hd && tt && tt !== hd && <span style={{ color: 'var(--fg3)', fontSize: 11 }}> (TT: {tt})</span>}
+                    {hd && tt && tt !== hd && <span style={{ color: 'var(--fg3)', fontSize: 11 }}> (báo giá: {tt})</span>}
                   </div>
                 </div>
               </div>
@@ -175,7 +178,7 @@ export default function KocDetailModal({ id }: { id: string }) {
       )}
 
       <div style={box}>
-        <InfoRow label="💵 Cast HĐ" value={fmtMoney(k.cast_hd)} />
+        <InfoRow label="💵 Phí hợp đồng" value={fmtMoney(k.cast_hd)} />
         <InfoRow label="📍 Khu vực" value={k.region} />
         <InfoRow label="📞 Liên hệ" value={k.phone || k.contact} />
         <InfoRow label="✉️ Email" value={k.email} />

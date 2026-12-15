@@ -11,3 +11,6 @@ next-env.d.ts
 
 .claude
 .claude/
+
+# Tài liệu làm việc, có thể chứa dữ liệu cá nhân
+document/

@@ -82,8 +82,18 @@ export async function mergeKoc(keepId: string, removeIds: string[], userId: stri
     const keep = data!.find((r) => r.id === keepId);
     const gone = data!.find((r) => r.id === removeId);
     if (!keep || !gone) throw new HttpError(404, 'Một trong các KOC không còn tồn tại, hãy tải lại danh sách.');
+    // Chuyển job của bản bị gộp sang bản giữ lại (xóa KOC sẽ xóa luôn dòng job_koc).
+    const jobs = await db.from('job_koc').select('job_id,status').eq('koc_id', removeId);
+    check(jobs.error);
+    if (jobs.data!.length) {
+      check((await db.from('job_koc').upsert(jobs.data!.map((j) => ({ ...j, koc_id: keepId })), { onConflict: 'job_id,koc_id', ignoreDuplicates: true })).error);
+    }
     const { error: e2 } = await db.rpc('merge_koc', { p_keep: keepId, p_remove: removeId, p_patch: buildPatch(keep, gone), p_user: userId });
     check(e2);
+    // merge_koc không biết cột phí mới: chuyển sang bản giữ lại nếu bản này chưa có giá.
+    if (!keep.fee_type && !keep.cast_tt && gone.fee_type) {
+      check((await db.from(TABLES.koc).update({ fee_type: gone.fee_type, cast_tt: gone.cast_tt, fee_max: gone.fee_max, fee_note: gone.fee_note }).eq('id', keepId)).error);
+    }
     merged++;
   }
   return { merged };

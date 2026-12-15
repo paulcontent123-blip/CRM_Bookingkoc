@@ -3,21 +3,22 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import AccountModal from './AccountModal';
 import { useCrm } from './CrmProvider';
 
 const NAV = [
   { section: 'Tổng quan', items: [{ href: '/dashboard', icon: '📊', label: 'Dashboard' }] },
-  { section: 'KOC / KOL', items: [{ href: '/koc', icon: '👥', label: 'Database KOC' }] },
-  { section: 'Campaigns', items: [{ href: '/campaigns', icon: '🤝', label: 'Campaigns & Brand' }] },
+  { section: 'KOC / KOL', items: [{ href: '/koc', icon: '👥', label: 'Database KOC' }, { href: '/quotes', icon: '💬', label: 'Chờ báo giá' }] },
+  { section: 'Campaigns', items: [{ href: '/campaigns', icon: '🤝', label: 'Campaigns & Brand' }, { href: '/jobs', icon: '💼', label: 'Job Booking' }] },
   { section: 'Tài liệu', items: [{ href: '/docs', icon: '📄', label: 'Hợp đồng & BBNT' }, { href: '/templates', icon: '📝', label: 'Templates' }] },
-  { section: 'Hệ thống', items: [{ href: '/analytics', icon: '📈', label: 'Analytics' }, { href: '/import', icon: '☁️', label: 'Đồng bộ Drive' }, { href: '/settings', icon: '⚙️', label: 'Cài đặt & Supabase' }] },
+  { section: 'Hệ thống', items: [{ href: '/analytics', icon: '📈', label: 'Analytics' }, { href: '/activity', icon: '🕘', label: 'Nhật ký' }, { href: '/import', icon: '☁️', label: 'Đồng bộ Drive' }, { href: '/settings', icon: '⚙️', label: 'Cài đặt & Supabase' }] },
 ];
 
 // Các trang chưa có chức năng thật
 const SOON: string[] = [];
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
-  const { ready, user, logout, filters, setFilters, closeModal } = useCrm();
+  const { ready, user, filters, setFilters, openModal, closeModal } = useCrm();
   const pathname = usePathname();
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
@@ -31,7 +32,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => { closeModal(); setOpen(false); }, [pathname, closeModal]);
 
   // Mục Hệ thống chỉ dành cho quyền Admin (API cũng kiểm tra lại).
-  const forbidden = user?.role !== 'admin' && (pathname === '/settings' || pathname === '/import');
+  const forbidden = user?.role !== 'admin' && (['/settings', '/import', '/activity'].includes(pathname));
   useEffect(() => {
     if (user && forbidden) router.replace('/dashboard');
   }, [user, forbidden, router]);
@@ -39,7 +40,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   if (!ready || !user || forbidden) return null;
   const nav = user.role === 'admin' ? NAV : NAV.filter((g) => g.section !== 'Hệ thống');
 
-  const title = pathname === '/analytics' ? 'Analytics' : NAV.flatMap((g) => g.items).find((i) => i.href === pathname)?.label;
+  const title = pathname.startsWith('/koc/') ? 'Hồ sơ KOC' : NAV.flatMap((g) => g.items).find((i) => i.href === pathname)?.label;
 
   function globalSearch(q: string) {
     setQuery(q);
@@ -83,7 +84,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <input type="text" placeholder="Tìm KOC, nhãn hàng..." value={query} onChange={(e) => globalSearch(e.target.value)} />
           </div>
           <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#10b981', flexShrink: 0 }} title={`Đã đăng nhập: ${user.email}`} />
-          <div className="avatar" title="Đăng xuất" onClick={() => confirm('Đăng xuất?') && logout()}>{user.name.slice(0, 3).toUpperCase()}</div>
+          <div className="avatar" title="Tài khoản" onClick={() => openModal(<AccountModal />)}>{user.name.slice(0, 3).toUpperCase()}</div>
         </div>
         <div id="content">{children}</div>
       </div>
