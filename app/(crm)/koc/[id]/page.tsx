@@ -1,5 +1,7 @@
 'use client';
 
+import { RatingTag, useRatings } from '@/components/koc/Rating';
+
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { CampaignStatusBadge, KocStatusBadge, KocTypeBadge } from '@/components/badges';
@@ -20,6 +22,7 @@ const row = { display: 'flex', justifyContent: 'space-between', gap: 10, padding
 
 export default function KocProfilePage() {
   const { id } = useParams<{ id: string }>();
+  const ratings = useRatings();
   const { openModal, kocVersion } = useCrm();
   const { data: k, error } = useApi<Koc>(`/koc/${id}`, kocVersion);
   const camps = useApi<KocCampaignList>(`/koc/${id}/campaigns`, kocVersion).data;
@@ -67,7 +70,7 @@ export default function KocProfilePage() {
           {!info.some(([, v]) => v) && <div style={{ color: 'var(--fg3)', fontSize: 13 }}>Chưa có thông tin.</div>}
         </div>
         <div style={panel}>
-          <div style={title}>📋 Lịch sử campaign</div>
+          <div style={title}>📋 Lịch sử campaign<RatingTag rating={ratings.get(id)} /></div>
           {camps?.items.map(({ name, camp }) => <div key={name} style={row}><span>{name}</span>{camp ? <CampaignStatusBadge status={camp.status} /> : <span style={{ fontSize: 11, color: 'var(--fg3)' }}>— chưa có</span>}</div>)}
           {camps && !camps.items.length && <div style={{ color: 'var(--fg3)', fontSize: 13 }}>Chưa có campaign nào.</div>}
         </div>

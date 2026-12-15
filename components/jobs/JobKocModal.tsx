@@ -3,6 +3,7 @@
 import ProfileLink from '@/components/ProfileLink';
 import { useState } from 'react';
 import { useCrm } from '@/components/CrmProvider';
+import { RatingTag, useRatings } from '@/components/koc/Rating';
 import Modal from '@/components/Modal';
 import { errorText, send } from '@/lib/api-client';
 import { fmtMoney, shortLink } from '@/lib/format';
@@ -18,6 +19,7 @@ export default function JobKocModal({ job, onSaved }: { job: Job; onSaved: () =>
   const [search, setSearch] = useState('');
   const members = useApi<JobMember[]>(`/jobs/${job.id}/koc`, version);
   const found = useApi<{ rows: Koc[] }>(search.trim().length >= 2 ? `/koc?search=${encodeURIComponent(search.trim())}` : '', version);
+  const ratings = useRatings();
   const has = new Set(members.data?.map((m) => m.koc.id));
 
   async function change(method: 'POST' | 'DELETE', body: Record<string, unknown>, msg: string) {
@@ -43,7 +45,7 @@ export default function JobKocModal({ job, onSaved }: { job: Job; onSaved: () =>
       <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="➕ Thêm KOC: gõ tên, link, SĐT..." style={{ width: '100%' }} />
       {found.data?.rows.slice(0, 8).map((k) => (
         <div key={k.id} style={line}>
-          <span style={{ flex: 1 }}>{k.name} <span style={{ color: 'var(--fg3)', fontSize: 11 }}>{shortLink(k.platform_link)}</span></span>
+          <span style={{ flex: 1 }}>{k.name}<RatingTag rating={ratings.get(k.id)} /> <span style={{ color: 'var(--fg3)', fontSize: 11 }}>{shortLink(k.platform_link)}</span></span>
           {has.has(k.id) ? <span style={{ fontSize: 11, color: 'var(--fg3)' }}>đã có</span>
             : <button className="btn btn-ghost btn-sm" onClick={() => change('POST', { koc_id: k.id, status: 'invited' }, `✅ Đã thêm ${k.name}`)}>Mời</button>}
         </div>
@@ -53,7 +55,7 @@ export default function JobKocModal({ job, onSaved }: { job: Job; onSaved: () =>
       {members.data?.map(({ koc, status }) => (
         <div key={koc.id} style={line}>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <strong>{koc.name}</strong>
+            <strong>{koc.name}</strong><RatingTag rating={ratings.get(koc.id)} />
             <div style={{ fontSize: 11, color: 'var(--fg3)', overflowWrap: 'anywhere' }}><ProfileLink url={koc.platform_link} />{koc.phone && ` · ${koc.phone}`}</div>
           </div>
           <select value={status} style={{ width: 140 }} onChange={(e) => change('POST', { koc_id: koc.id, status: e.target.value }, '✅ Đã cập nhật ' + koc.name)}>

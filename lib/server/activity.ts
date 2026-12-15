@@ -17,6 +17,7 @@ const RULES: [RegExp, string, string?][] = [
   [/^DELETE \/api\/campaigns\/([^/]+)$/, 'Xóa campaign', 'campaigns'],
   [/^POST \/api\/campaigns\/([^/]+)\/koc$/, 'Thêm KOC vào campaign', 'campaigns'],
   [/^PATCH \/api\/campaigns\/([^/]+)\/koc$/, 'Đổi tiến độ KOC', 'campaigns'],
+  [/^PATCH \/api\/campaigns\/([^/]+)\/tracking$/, 'Cập nhật kết quả / thanh toán', 'campaigns'],
   [/^DELETE \/api\/campaigns\/([^/]+)\/koc$/, 'Gỡ KOC khỏi campaign', 'campaigns'],
   [/^POST \/api\/jobs$/, 'Đăng job'],
   [/^PATCH \/api\/jobs\/([^/]+)$/, 'Sửa job', 'jobs'],

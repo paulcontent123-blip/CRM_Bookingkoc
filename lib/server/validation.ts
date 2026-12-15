@@ -49,6 +49,7 @@ export const paymentSchema = z.object({
 });
 
 const campaignFields = {
+  owner_id: z.string().uuid().nullable(),
   name: z.string().trim().min(1).max(200),
   brand_name: text,
   status: CAMPAIGN_STATUS,

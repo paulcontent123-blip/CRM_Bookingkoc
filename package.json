@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "extract:html": "node scripts/extract-from-html.mjs",
     "db:migrate": "node --env-file=.env scripts/migrate.mjs",
+    "backup": "node --env-file=.env scripts/backup.mjs",
     "create:admin": "node --env-file=.env scripts/create-admin.mjs",
     "import:data": "node --env-file=.env scripts/import-demo-data.mjs",
     "normalize": "node --env-file=.env scripts/normalize-data.mjs"

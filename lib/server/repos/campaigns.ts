@@ -35,7 +35,7 @@ export async function updateCampaign(id: string, patch: Record<string, unknown>)
 export async function listCampaignKoc(campaignId: string): Promise<CampaignMember[]> {
   const { data, error } = await getSupabase()
     .from(TABLES.campaignKoc)
-    .select('cast_amount, status, koc:koc_id (id, name, platform_link, koc_type, status)')
+    .select('cast_amount, status, video_url, air_date, views, likes, comments, advance, paid, pay_due, rating, on_time, review, koc:koc_id (id, name, platform_link, koc_type, status)')
     .eq('campaign_id', campaignId)
     .order('created_at', { ascending: false });
   check(error);

@@ -11,6 +11,7 @@ export interface Job {
   slots: number | null;
   deadline: string | null;
   status: keyof typeof JOB_STATUS;
+  owner_id?: string | null;
   members?: { status: keyof typeof JOB_KOC_STATUS }[];
 }
 

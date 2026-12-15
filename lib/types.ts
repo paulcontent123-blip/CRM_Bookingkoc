@@ -1,3 +1,4 @@
+import type { Tracking } from './tracking';
 export type Platform = 'tiktok' | 'threads' | 'instagram' | 'youtube' | 'facebook';
 
 export interface Channel {
@@ -46,6 +47,7 @@ export interface Koc {
 
 export interface Campaign {
   id: string;
+  owner_id?: string | null;
   name: string;
   brand_name?: string;
   status?: string;
@@ -85,8 +87,7 @@ export interface KocCampaignList {
   items: { name: string; camp: { name: string; brand_name: string | null; status: string } | null }[];
 }
 
-export interface CampaignMember {
-  cast_amount: number | null;
+export interface CampaignMember extends Tracking {
   status: string;
   koc: { id: string; name: string; platform_link: string | null; koc_type: string; status: string };
 }

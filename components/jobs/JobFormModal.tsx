@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useCrm } from '@/components/CrmProvider';
+import OwnerSelect from '@/components/OwnerSelect';
 import Modal from '@/components/Modal';
 import { errorText, send } from '@/lib/api-client';
 import { JOB_STATUS, type Job } from '@/lib/jobs';
@@ -11,7 +12,7 @@ export default function JobFormModal({ job, onSaved }: { job?: Job; onSaved: () 
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({
     title: job?.title || '', campaign_id: job?.campaign_id || '', description: job?.description || '',
-    fee: String(job?.fee ?? ''), slots: String(job?.slots ?? ''), deadline: job?.deadline || '', status: job?.status || 'open',
+    fee: String(job?.fee ?? ''), slots: String(job?.slots ?? ''), deadline: job?.deadline || '', status: job?.status || 'open', owner_id: job?.owner_id || '',
   });
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -25,6 +26,7 @@ export default function JobFormModal({ job, onSaved }: { job?: Job; onSaved: () 
       fee: form.fee ? parseInt(form.fee) : null,
       slots: form.slots ? parseInt(form.slots) : null,
       deadline: form.deadline || null,
+      owner_id: form.owner_id || null,
     };
     try {
       if (job) await send('PATCH', `/jobs/${job.id}`, data);
@@ -59,6 +61,7 @@ export default function JobFormModal({ job, onSaved }: { job?: Job; onSaved: () 
         <div className="form-group"><label>Phí mỗi KOC (VND)</label><input type="number" min={0} value={form.fee} onChange={set('fee')} /></div>
         <div className="form-group"><label>Số KOC cần</label><input type="number" min={1} value={form.slots} onChange={set('slots')} /></div>
         <div className="form-group"><label>Hạn air</label><input type="date" value={form.deadline} onChange={set('deadline')} /></div>
+        <div className="form-group"><label>Người phụ trách</label><OwnerSelect value={form.owner_id} onChange={(v) => setForm((f) => ({ ...f, owner_id: v }))} /></div>
         <div className="form-group form-full"><label>Yêu cầu</label><textarea value={form.description} onChange={set('description')} placeholder="Nội dung, nền tảng, quy cách video..." /></div>
       </div>
     </Modal>

@@ -2,6 +2,7 @@
 
 import { CampaignStatusBadge, KocTypeBadge } from '@/components/badges';
 import { useCrm } from '@/components/CrmProvider';
+import FinanceSummary from '@/components/FinanceSummary';
 import Reminders from '@/components/Reminders';
 import { INFLUENCER_TYPES, SPECIAL_TYPES } from '@/lib/constants';
 import { fmtMoney, fmtNum } from '@/lib/format';
@@ -34,6 +35,7 @@ export default function DashboardPage() {
         {error && <p style={{ color: 'var(--red)' }}>{error}</p>}
         <p suppressHydrationWarning>{new Date().toLocaleDateString('vi-VN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
       </div>
+      <FinanceSummary />
       <Reminders />
       <div className="stats-row">
         <div className="stat-card"><div className="label">Tổng KOC</div><div className="value" style={{ color: 'var(--org)' }}>{fmtNum(total)}</div><div className="sub">+{byType.booking || 0} booking mới</div></div>

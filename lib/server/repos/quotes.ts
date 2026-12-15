@@ -3,7 +3,7 @@ import { KOC_PER_PAGE } from '@/lib/constants';
 import { HttpError } from '../api';
 import { getSupabase, TABLES } from '../supabase';
 
-const COLS = 'id,name,koc_type,platform_link,platform_type,followers,phone,email,quote_status,quote_note';
+const COLS = 'id,name,koc_type,platform_link,platform_type,followers,phone,email,quote_status,quote_note,owner_id';
 
 /** KOC chưa có giá: không có số tiền, không có hình thức phí, không phải Freecast, không bị chặn. */
 export async function listQuotes(f: { status: string; search: string; page: number }) {

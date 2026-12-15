@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useCrm } from '@/components/CrmProvider';
+import OwnerSelect from '@/components/OwnerSelect';
 import Pagination from '@/components/Pagination';
 import ProfileLink from '@/components/ProfileLink';
 import { errorText, send } from '@/lib/api-client';
@@ -11,7 +12,7 @@ import { fmtFollowers, fmtNum } from '@/lib/format';
 import type { Koc } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
 
-type Row = Koc & { quote_status: string | null; quote_note: string | null };
+type Row = Koc & { quote_status: string | null; quote_note: string | null; owner_id: string | null };
 
 export default function QuotesPage() {
   const { toast, kocVersion, kocChanged } = useCrm();
@@ -45,7 +46,7 @@ export default function QuotesPage() {
       <div className="table-wrap" style={{ padding: '0 24px' }}>
         {list.error && <p style={{ color: 'var(--red)' }}>{list.error}</p>}
         <table>
-          <thead><tr><th>Tên KOC</th><th>Followers</th><th>Liên hệ</th><th>Trạng thái</th><th>Ghi chú</th><th>Cast báo giá (VND)</th></tr></thead>
+          <thead><tr><th>Tên KOC</th><th>Followers</th><th>Liên hệ</th><th>Trạng thái</th><th>Ghi chú</th><th>Phụ trách</th><th>Cast báo giá (VND)</th></tr></thead>
           <tbody>
             {list.data?.rows.map((k) => (
               <tr key={k.id}>
@@ -63,6 +64,7 @@ export default function QuotesPage() {
                   </select>
                 </td>
                 <td><input defaultValue={k.quote_note || ''} placeholder="Ghi chú..." style={{ minWidth: 140 }} onBlur={(e) => e.target.value !== (k.quote_note || '') && save(k.id, { quote_note: e.target.value || null }, '✅ Đã lưu ghi chú')} /></td>
+                <td><OwnerSelect value={k.owner_id || ''} onChange={(v) => save(k.id, { owner_id: v || null }, '✅ Đã giao ' + k.name)} /></td>
                 <td>
                   <form style={{ display: 'flex', gap: 6 }} onSubmit={(e) => {
                     e.preventDefault();

@@ -7,7 +7,7 @@ import AccountModal from './AccountModal';
 import { useCrm } from './CrmProvider';
 
 const NAV = [
-  { section: 'Tổng quan', items: [{ href: '/dashboard', icon: '📊', label: 'Dashboard' }] },
+  { section: 'Tổng quan', items: [{ href: '/dashboard', icon: '📊', label: 'Dashboard' }, { href: '/mine', icon: '📌', label: 'Việc của tôi' }] },
   { section: 'KOC / KOL', items: [{ href: '/koc', icon: '👥', label: 'Database KOC' }, { href: '/quotes', icon: '💬', label: 'Chờ báo giá' }] },
   { section: 'Booking Model', items: [{ href: '/models', icon: '👑', label: 'Danh sách Model' }] },
   { section: 'Campaigns', items: [{ href: '/campaigns', icon: '🤝', label: 'Campaigns & Brand' }, { href: '/jobs', icon: '💼', label: 'Job Booking' }] },

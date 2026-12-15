@@ -3,6 +3,7 @@
 import { CAMPAIGN_STATUS } from '@/components/badges';
 import { useState } from 'react';
 import { useCrm } from '@/components/CrmProvider';
+import OwnerSelect from '@/components/OwnerSelect';
 import Modal from '@/components/Modal';
 import { errorText, send } from '@/lib/api-client';
 
@@ -18,6 +19,7 @@ export default function CampaignFormModal({ id }: { id?: string }) {
     start_date: camp?.start_date || '',
     end_date: camp?.end_date || '',
     notes: camp?.notes || '',
+    owner_id: camp?.owner_id || '',
   });
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -30,6 +32,7 @@ export default function CampaignFormModal({ id }: { id?: string }) {
       brand_name: form.brand_name.trim(),
       total_budget: parseInt(form.total_budget) || 0,
       notes: form.notes.trim(),
+      owner_id: form.owner_id || null,
     };
     setBusy(true);
     try {
@@ -65,6 +68,7 @@ export default function CampaignFormModal({ id }: { id?: string }) {
         <div className="form-group"><label>Ngân sách (VND)</label><input type="number" value={form.total_budget} onChange={set('total_budget')} /></div>
         <div className="form-group"><label>Ngày bắt đầu</label><input type="date" value={form.start_date} onChange={set('start_date')} /></div>
         <div className="form-group"><label>Ngày kết thúc</label><input type="date" value={form.end_date} onChange={set('end_date')} /></div>
+        <div className="form-group form-full"><label>Người phụ trách</label><OwnerSelect value={form.owner_id} onChange={(v) => setForm((f) => ({ ...f, owner_id: v }))} /></div>
         <div className="form-group form-full"><label>Ghi chú</label><textarea value={form.notes} onChange={set('notes')} placeholder="Thông tin thêm về campaign..." /></div>
       </div>
     </Modal>

@@ -8,4 +8,5 @@ export const jobSchema = z.object({
   slots: z.number().int().positive().max(10000).nullable(),
   deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
   status: z.enum(['open', 'done', 'cancelled']),
+  owner_id: z.string().uuid().nullable().optional(),
 });

@@ -12,6 +12,7 @@ export const PATCH = route(async ({ req }) => {
     id: z.string().uuid(),
     quote_status: z.enum(['contacted', 'declined']).nullable().optional(),
     quote_note: z.string().max(500).nullable().optional(),
+    owner_id: z.string().uuid().nullable().optional(),
     cast_tt: z.number().int().positive().max(1e12).optional(),
   }));
   await saveQuote(id, patch);

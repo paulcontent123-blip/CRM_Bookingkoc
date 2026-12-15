@@ -1,6 +1,7 @@
 import 'server-only';
 import { HttpError } from '../api';
 import { getSupabase, TABLES } from '../supabase';
+import { TRACKING_FIELDS } from '@/lib/tracking';
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const check = (error: { message: string } | null) => { if (error) throw new Error(error.message); };
@@ -88,8 +89,16 @@ export async function mergeKoc(keepId: string, removeIds: string[], userId: stri
     if (jobs.data!.length) {
       check((await db.from('job_koc').upsert(jobs.data!.map((j) => ({ ...j, koc_id: keepId })), { onConflict: 'job_id,koc_id', ignoreDuplicates: true })).error);
     }
+    const tracked = await db.from(TABLES.campaignKoc).select(`campaign_id,${TRACKING_FIELDS.join(',')}`).eq('koc_id', removeId);
+    check(tracked.error);
     const { error: e2 } = await db.rpc('merge_koc', { p_keep: keepId, p_remove: removeId, p_patch: buildPatch(keep, gone), p_user: userId });
     check(e2);
+    for (const t of (tracked.data || []) as unknown as Record<string, unknown>[]) {
+      for (const f of TRACKING_FIELDS) {
+        if (t[f] == null) continue;
+        check((await db.from(TABLES.campaignKoc).update({ [f]: t[f] }).eq('campaign_id', t.campaign_id as string).eq('koc_id', keepId).is(f, null)).error);
+      }
+    }
     // merge_koc không biết cột phí mới: chuyển sang bản giữ lại nếu bản này chưa có giá.
     if (!keep.fee_type && !keep.cast_tt && gone.fee_type) {
       check((await db.from(TABLES.koc).update({ fee_type: gone.fee_type, cast_tt: gone.cast_tt, fee_max: gone.fee_max, fee_note: gone.fee_note }).eq('id', keepId)).error);
