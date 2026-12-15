@@ -71,7 +71,7 @@ export default function CampaignMembers({ campaignId }: { campaignId: string }) 
       <div style={heading}>➕ Thêm KOC vào campaign</div>
       <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Gõ ít nhất 2 ký tự: tên, link, SĐT..." />
       {found.map((k) => {
-        const cast = casts[k.id] ?? String(k.cast_tt || '');
+        const cast = casts[k.id] ?? (k.fee_type ? '' : String(k.cast_tt || ''));
         return (
           <div key={k.id} style={line}>
             <Name name={k.name} link={k.platform_link} />

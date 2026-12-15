@@ -20,6 +20,12 @@ export async function listQuotes(f: { status: string; search: string; page: numb
 }
 
 export async function saveQuote(id: string, patch: Record<string, unknown>) {
+  if (patch.cast_tt) {
+    // Form Sửa KOC lấy giá theo kênh, nên ghi cả vào kênh đầu.
+    const { data, error } = await getSupabase().from(TABLES.koc).select('channels').eq('id', id).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (data?.channels?.length) patch = { ...patch, channels: data.channels.map((c: object, i: number) => (i ? c : { ...c, cast_tt: patch.cast_tt })) };
+  }
   const { data, error } = await getSupabase().from(TABLES.koc).update(patch).eq('id', id).select('id');
   if (error) throw new Error(error.message);
   if (!data?.length) throw new HttpError(404, 'Không tìm thấy KOC.');

@@ -41,7 +41,8 @@ export default function KocFormModal({ koc }: { koc?: Koc }) {
   const [rows, setRows] = useState<Row[]>(() => {
     if (!koc) return [emptyRow(0)];
     const chs = koc.channels?.length ? koc.channels : [{ platform: koc.platform_type || 'tiktok', link: koc.platform_link, cast_tt: koc.cast_tt, cast_hd: koc.cast_hd }];
-    return chs.map(toRow);
+    // Kênh đầu thiếu giá thì lấy giá ở cột chính, để lưu không xóa mất.
+    return chs.map((c, i) => toRow(i ? c : { ...c, cast_tt: c.cast_tt || koc.cast_tt, cast_hd: c.cast_hd || koc.cast_hd }, i));
   });
   const [nextKey, setNextKey] = useState(rows.length);
 
