@@ -10,7 +10,7 @@ import { useCrm } from './CrmProvider';
 const NAV = [
   { section: 'Tổng quan', items: [{ href: '/dashboard', icon: '📊', label: 'Dashboard' }, { href: '/mine', icon: '📌', label: 'Việc của tôi' }] },
   { section: 'KOC / KOL', items: [{ href: '/koc', icon: '👥', label: 'Database KOC' }, { href: '/quotes', icon: '💬', label: 'Chờ báo giá' }] },
-  { section: 'Campaigns', items: [{ href: '/campaigns', icon: '🤝', label: 'Campaigns & Brand' }, { href: '/jobs', icon: '💼', label: 'Job Booking' }, { href: '/showcases', icon: '🌟', label: 'Showcase', admin: true }] },
+  { section: 'Campaigns', items: [{ href: '/campaigns', icon: '🤝', label: 'Campaigns & Brand' }, { href: '/jobs', icon: '💼', label: 'Job Booking' }, { href: '/reports', icon: '🧾', label: 'Báo cáo', admin: true }, { href: '/showcases', icon: '🌟', label: 'Showcase', admin: true }] },
   { section: 'Tài liệu', items: [{ href: '/docs', icon: '📄', label: 'Hợp đồng & BBNT' }, { href: '/templates', icon: '📝', label: 'Templates' }] },
   { section: 'Hệ thống', items: [{ href: '/analytics', icon: '📈', label: 'Analytics' }, { href: '/activity', icon: '🕘', label: 'Nhật ký' }, { href: '/import', icon: '☁️', label: 'Đồng bộ Drive' }, { href: '/settings', icon: '⚙️', label: 'Cài đặt & Supabase' }] },
 ];
@@ -33,7 +33,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => { closeModal(); setOpen(false); }, [pathname, closeModal]);
 
   // Mục Hệ thống chỉ dành cho quyền Admin (API cũng kiểm tra lại).
-  const forbidden = user?.role !== 'admin' && (['/settings', '/import', '/activity', '/showcases'].includes(pathname));
+  const forbidden = user?.role !== 'admin' && (['/settings', '/import', '/activity', '/showcases', '/reports'].includes(pathname));
   useEffect(() => {
     if (user && forbidden) router.replace('/dashboard');
   }, [user, forbidden, router]);
@@ -41,7 +41,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   if (!ready || !user || forbidden) return null;
   const nav = user.role === 'admin' ? NAV : NAV.filter((g) => g.section !== 'Hệ thống').map((g) => ({ ...g, items: g.items.filter((i) => !('admin' in i)) }));
 
-  const title = pathname.startsWith('/koc/') ? 'Hồ sơ KOC' : NAV.flatMap((g) => g.items).find((i) => i.href === pathname)?.label;
+  const title = pathname.startsWith('/koc/') ? 'Hồ sơ KOC' : pathname.startsWith('/campaigns/') ? 'Chi tiết campaign' : NAV.flatMap((g) => g.items).find((i) => i.href === pathname)?.label;
 
   function globalSearch(q: string) {
     setQuery(q);

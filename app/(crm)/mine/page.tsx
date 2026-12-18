@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { CampaignStatusBadge } from '@/components/badges';
 import { useCrm } from '@/components/CrmProvider';
-import CampaignDetailModal from '@/components/campaigns/CampaignDetailModal';
 import ProfileLink from '@/components/ProfileLink';
 import { JOB_STATUS, type Job } from '@/lib/jobs';
 import { useApi } from '@/lib/use-api';
@@ -20,7 +19,7 @@ const row = { display: 'flex', justifyContent: 'space-between', gap: 10, padding
 const empty = <div style={{ color: 'var(--fg3)', fontSize: 13 }}>Chưa được giao việc nào.</div>;
 
 export default function MinePage() {
-  const { openModal, kocVersion } = useCrm();
+  const { kocVersion } = useCrm();
   const { data, error } = useApi<Work>('/mine', kocVersion);
   return (
     <>
@@ -31,7 +30,7 @@ export default function MinePage() {
             <div style={{ fontWeight: 700, marginBottom: 8 }}>🤝 Campaign ({data.campaigns.length})</div>
             {data.campaigns.map((c) => (
               <div key={c.id} style={row}>
-                <button style={{ background: 'none', border: 0, color: 'var(--org)', cursor: 'pointer', padding: 0, textAlign: 'left' }} onClick={() => openModal(<CampaignDetailModal key={c.id} id={c.id} />)}>{c.name}</button>
+                <Link href={`/campaigns/${c.id}`} style={{ color: 'var(--org)' }}>{c.name}</Link>
                 <CampaignStatusBadge status={c.status} />
               </div>
             ))}

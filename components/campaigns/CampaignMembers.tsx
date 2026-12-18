@@ -26,7 +26,7 @@ function Name({ name, link, rating }: { name: string; link?: string | null; rati
   );
 }
 
-export default function CampaignMembers({ campaignId }: { campaignId: string }) {
+export default function CampaignMembers({ campaignId, addOnly }: { campaignId: string; addOnly?: boolean }) {
   const { reloadCampaigns, kocChanged, kocVersion, toast } = useCrm();
   const members = useApi<CampaignMember[]>(`/campaigns/${campaignId}/koc`, kocVersion);
   const [search, setSearch] = useState('');
@@ -104,6 +104,7 @@ export default function CampaignMembers({ campaignId }: { campaignId: string }) 
 
       <SuggestKoc campaignId={campaignId} busy={busy} onAdd={(k, cast) => change('POST', { koc_id: k.id, cast_amount: cast }, `✅ Đã thêm ${k.name}`)} />
 
+      {!addOnly && <>
       <div style={heading}>👥 KOC trong campaign ({members.data?.length ?? '…'})</div>
       {(totalCast > 0 || totalViews > 0) && (
         <div style={{ fontSize: 12, color: 'var(--fg2)', background: 'var(--bg)', borderRadius: 8, padding: '8px 10px', marginBottom: 6 }}>
@@ -138,6 +139,7 @@ export default function CampaignMembers({ campaignId }: { campaignId: string }) 
         </div>
         );
       })}
+      </>}
     </>
   );
 }

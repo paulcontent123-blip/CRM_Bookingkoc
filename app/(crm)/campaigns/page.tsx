@@ -1,8 +1,8 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { CAMPAIGN_STATUS, CampaignStatusBadge } from '@/components/badges';
-import CampaignDetailModal from '@/components/campaigns/CampaignDetailModal';
 import CampaignFormModal from '@/components/campaigns/CampaignFormModal';
 import { useCrm } from '@/components/CrmProvider';
 import { fmtMoney } from '@/lib/format';
@@ -11,8 +11,12 @@ export default function CampaignsPage() {
   const { campaigns, openModal } = useCrm();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
+  const [brand, setBrand] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const brands = [...new Set(campaigns.map((c) => c.brand_name).filter(Boolean))].sort() as string[];
   const q = search.toLowerCase();
-  const list = campaigns.filter((c) => (!q || c.name?.toLowerCase().includes(q) || c.brand_name?.toLowerCase().includes(q)) && (!status || c.status === status));
+  const list = campaigns.filter((c) => (!q || c.name?.toLowerCase().includes(q) || c.brand_name?.toLowerCase().includes(q)) && (!status || c.status === status) && (!brand || c.brand_name === brand) && (!from || (c.start_date || '') >= from) && (!to || (!!c.start_date && c.start_date <= to)));
   const budget = campaigns.reduce((s, c) => s + (c.total_budget || 0), 0);
   const showBrand = campaigns.some((c) => c.brand_name);
   const showBudget = budget > 0;
@@ -30,6 +34,14 @@ export default function CampaignsPage() {
           <option value="">Tất cả trạng thái</option>
           {['active', 'completed', 'cancelled'].map((s) => <option key={s} value={s}>{CAMPAIGN_STATUS[s][1]}</option>)}
         </select>
+        {brands.length > 0 && (
+          <select aria-label="Brand" style={{ maxWidth: 200 }} value={brand} onChange={(e) => setBrand(e.target.value)}>
+            <option value="">Mọi brand</option>
+            {brands.map((b) => <option key={b} value={b}>{b}</option>)}
+          </select>
+        )}
+        <input type="date" aria-label="Bắt đầu từ ngày" title="Bắt đầu từ ngày" style={{ width: 145 }} value={from} onChange={(e) => setFrom(e.target.value)} />
+        <input type="date" aria-label="Bắt đầu đến ngày" title="Bắt đầu đến ngày" style={{ width: 145 }} value={to} onChange={(e) => setTo(e.target.value)} />
         <button className="btn btn-primary btn-sm" style={{ marginLeft: 'auto' }} onClick={() => openModal(<CampaignFormModal key="new" />)}>+ Campaign mới</button>
       </div>
       <div className="table-wrap" style={{ padding: '0 24px 24px' }}>
@@ -39,7 +51,7 @@ export default function CampaignsPage() {
             {list.map((c, index) => (
               <tr key={c.id}>
                 <td style={{ color: 'var(--fg3)' }}>{index + 1}</td>
-                <td style={{ cursor: 'pointer' }} onClick={() => openModal(<CampaignDetailModal id={c.id} />)}><div style={{ fontWeight: 600 }}>{c.name}</div></td>
+                <td><Link href={`/campaigns/${c.id}`} style={{ fontWeight: 600, color: 'inherit' }}>{c.name}</Link></td>
                 {showBrand && <td>{c.brand_name || '—'}</td>}
                 <td><CampaignStatusBadge status={c.status} /></td>
                 <td className="mono" style={{ textAlign: 'center' }}>{c.koc_count || 0}</td>
