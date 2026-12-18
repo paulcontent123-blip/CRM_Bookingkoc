@@ -1,5 +1,6 @@
 'use client';
 
+import { currencyCode } from '@/lib/market';
 import { CAMPAIGN_STATUS } from '@/components/badges';
 import { useState } from 'react';
 import { useCrm } from '@/components/CrmProvider';
@@ -65,7 +66,7 @@ export default function CampaignFormModal({ id }: { id?: string }) {
             {['active', 'completed', 'cancelled'].map((s) => <option key={s} value={s}>{CAMPAIGN_STATUS[s][1]}</option>)}
           </select>
         </div>
-        <div className="form-group"><label>Ngân sách (VND)</label><input type="number" value={form.total_budget} onChange={set('total_budget')} /></div>
+        <div className="form-group"><label>Ngân sách ({currencyCode()})</label><input type="number" value={form.total_budget} onChange={set('total_budget')} /></div>
         <div className="form-group"><label>Ngày bắt đầu</label><input type="date" value={form.start_date} onChange={set('start_date')} /></div>
         <div className="form-group"><label>Ngày kết thúc</label><input type="date" value={form.end_date} onChange={set('end_date')} /></div>
         <div className="form-group form-full"><label>Người phụ trách</label><OwnerSelect value={form.owner_id} onChange={(v) => setForm((f) => ({ ...f, owner_id: v }))} /></div>

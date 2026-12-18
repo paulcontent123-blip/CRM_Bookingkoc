@@ -1,5 +1,6 @@
 'use client';
 
+import { currencyCode } from '@/lib/market';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useCrm } from '@/components/CrmProvider';
@@ -46,7 +47,7 @@ export default function QuotesPage() {
       <div className="table-wrap" style={{ padding: '0 24px' }}>
         {list.error && <p style={{ color: 'var(--red)' }}>{list.error}</p>}
         <table>
-          <thead><tr><th>Tên KOC</th><th>Followers</th><th>Liên hệ</th><th>Trạng thái</th><th>Ghi chú</th><th>Phụ trách</th><th>Cast báo giá (VND)</th></tr></thead>
+          <thead><tr><th>Tên KOC</th><th>Followers</th><th>Liên hệ</th><th>Trạng thái</th><th>Ghi chú</th><th>Phụ trách</th><th>Cast báo giá ({currencyCode()})</th></tr></thead>
           <tbody>
             {list.data?.rows.map((k) => (
               <tr key={k.id}>

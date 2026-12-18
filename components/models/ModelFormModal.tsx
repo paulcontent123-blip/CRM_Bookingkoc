@@ -1,5 +1,6 @@
 'use client';
 
+import { currencyCode } from '@/lib/market';
 import { useState } from 'react';
 import { useCrm } from '@/components/CrmProvider';
 import Modal from '@/components/Modal';
@@ -14,7 +15,7 @@ export default function ModelFormModal({ model, onSaved }: { model?: Model; onSa
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState(() => ({
     ...(Object.fromEntries(FIELDS.map((k) => [k, String(model?.[k] ?? '')])) as Record<(typeof FIELDS)[number], string>),
-    status: model?.status || 'pending', platform: model?.platform || 'tiktok', currency: model?.currency || 'VND',
+    status: model?.status || 'pending', platform: model?.platform || 'tiktok', currency: model?.currency || currencyCode(),
     portfolio: (model?.portfolio || []).join('\n'),
   }));
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));

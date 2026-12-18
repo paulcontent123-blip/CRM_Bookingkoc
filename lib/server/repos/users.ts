@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import { HttpError } from '../api';
 import { getSupabase, TABLES } from '../supabase';
 
-const table = () => getSupabase().from(TABLES.users);
+const table = () => getSupabase('vn').from(TABLES.users);
 const COLS = 'id,email,name,role,active,created_at';
 const check = (error: { message: string } | null) => { if (error) throw new Error(error.message); };
 

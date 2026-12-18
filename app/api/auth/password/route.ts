@@ -6,7 +6,7 @@ import { getSupabase, TABLES } from '@/lib/server/supabase';
 
 export const POST = route(async ({ req, user }) => {
   const { current, next } = await readBody(req, z.object({ current: z.string().min(1).max(200), next: z.string().min(8).max(200) }));
-  const table = () => getSupabase().from(TABLES.users);
+  const table = () => getSupabase('vn').from(TABLES.users);
   const { data, error } = await table().select('password_hash').eq('id', user.id).single();
   if (error) throw new Error(error.message);
   if (!(await bcrypt.compare(current, data.password_hash))) throw new HttpError(400, 'Mật khẩu hiện tại không đúng.');

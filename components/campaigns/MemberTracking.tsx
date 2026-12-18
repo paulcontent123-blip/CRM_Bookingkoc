@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useCrm } from '@/components/CrmProvider';
 import { errorText, send } from '@/lib/api-client';
-import { fmtMoney } from '@/lib/format';
+import { fmtMoney, zeroMoney } from '@/lib/format';
 import { debtOf, MONEY_FIELDS, RESULT_FIELDS, type Tracking } from '@/lib/tracking';
 
 const LABELS: Record<(typeof RESULT_FIELDS)[number] | (typeof MONEY_FIELDS)[number], [string, string]> = {
@@ -69,7 +69,7 @@ export default function MemberTracking({ campaignId, kocId, data, onSaved }: { c
         <div className="form-group form-full"><label>Ghi chú hợp tác</label><input value={rev.review} onChange={(e) => setRev((s) => ({ ...s, review: e.target.value }))} placeholder="Thái độ, chất lượng video..." /></div>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8, fontSize: 12, color: 'var(--fg2)', flexWrap: 'wrap' }}>
-        <span>Còn nợ: <strong>{fmtMoney(debtOf(data)) || '0₫'}</strong>{cpm > 0 && <> · Chi phí / 1.000 view: <strong>{fmtMoney(cpm)}</strong></>}</span>
+        <span>Còn nợ: <strong>{fmtMoney(debtOf(data)) || zeroMoney()}</strong>{cpm > 0 && <> · Chi phí / 1.000 view: <strong>{fmtMoney(cpm)}</strong></>}</span>
         <button className="btn btn-primary btn-xs" style={{ marginLeft: 'auto' }} disabled={busy} onClick={save}>💾 Lưu</button>
       </div>
     </div>

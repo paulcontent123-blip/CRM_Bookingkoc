@@ -1,6 +1,6 @@
 import 'server-only';
 import { KOC_PER_PAGE, SPECIAL_TYPES } from '@/lib/constants';
-import { FEE_FILTERS } from '@/lib/fee';
+import { feeFilters } from '@/lib/fee';
 import type { Koc, KocStats } from '@/lib/types';
 import { HttpError } from '../api';
 import { getSupabase, TABLES } from '../supabase';
@@ -37,7 +37,7 @@ function filtered(f: KocQuery, columns: string) {
     if (f.type === 'influencer') q = q.not('koc_type', 'in', `(${SPECIAL_TYPES.join(',')})`);
     else if (f.type === 'Model Shooting') q = q.contains('tags', ['Model Shooting']);
     else if (f.type) q = q.eq('koc_type', f.type);
-    const fee = FEE_FILTERS.find((x) => x.value === f.fee);
+    const fee = feeFilters().find((x) => x.value === f.fee);
     if (fee?.range) {
       const [lo, hi] = fee.range;
       // Khoảng giá được tính nếu có phần giao với mức đang lọc.

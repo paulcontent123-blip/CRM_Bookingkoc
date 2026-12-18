@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { KocStatusBadge } from '@/components/badges';
 import { useCrm } from '@/components/CrmProvider';
 import { errorText, send, api } from '@/lib/api-client';
-import { fmtFollowers, fmtMoney } from '@/lib/format';
+import { fmtFollowers, fmtMoney, zeroMoney } from '@/lib/format';
 import { debtOf } from '@/lib/tracking';
 import MemberTracking from './MemberTracking';
 import SuggestKoc from './SuggestKoc';
@@ -107,7 +107,7 @@ export default function CampaignMembers({ campaignId }: { campaignId: string }) 
       <div style={heading}>👥 KOC trong campaign ({members.data?.length ?? '…'})</div>
       {(totalCast > 0 || totalViews > 0) && (
         <div style={{ fontSize: 12, color: 'var(--fg2)', background: 'var(--bg)', borderRadius: 8, padding: '8px 10px', marginBottom: 6 }}>
-          Cast: <strong>{fmtMoney(totalCast) || '0₫'}</strong>{budget > 0 && ` / ngân sách ${fmtMoney(budget)}`} · Còn nợ: <strong>{fmtMoney(totalDebt) || '0₫'}</strong> · View: <strong>{fmtFollowers(totalViews) || '0'}</strong>{cpm > 0 && <> · {fmtMoney(cpm)} / 1.000 view</>}
+          Cast: <strong>{fmtMoney(totalCast) || zeroMoney()}</strong>{budget > 0 && ` / ngân sách ${fmtMoney(budget)}`} · Còn nợ: <strong>{fmtMoney(totalDebt) || zeroMoney()}</strong> · View: <strong>{fmtFollowers(totalViews) || '0'}</strong>{cpm > 0 && <> · {fmtMoney(cpm)} / 1.000 view</>}
           {budget > 0 && totalCast > budget && <div style={{ color: 'var(--red)', fontWeight: 700 }}>⚠️ Vượt ngân sách {fmtMoney(totalCast - budget)}</div>}
         </div>
       )}

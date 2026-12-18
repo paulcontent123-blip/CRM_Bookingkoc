@@ -1,7 +1,7 @@
 'use client';
 
 import { useCrm } from '@/components/CrmProvider';
-import { fmtFollowers, fmtMoney } from '@/lib/format';
+import { fmtFollowers, fmtMoney, zeroMoney } from '@/lib/format';
 import { useApi } from '@/lib/use-api';
 
 interface Summary { cast: number; paid: number; debt: number; views: number; overdueCount: number; overdueTotal: number; overdue: { koc?: string; campaign?: string; debt: number; due: string }[] }
@@ -12,9 +12,9 @@ export default function FinanceSummary() {
   const { data } = useApi<Summary>(user?.role === 'admin' ? '/finance' : '', kocVersion);
   if (!data) return null;
   const items: [string, string, string?][] = [
-    ['Cast đã chốt', fmtMoney(data.cast) || '0₫'],
-    ['Đã trả (gồm tạm ứng)', fmtMoney(data.paid) || '0₫', 'var(--green)'],
-    ['Còn nợ', fmtMoney(data.debt) || '0₫', data.debt ? 'var(--amber)' : undefined],
+    ['Cast đã chốt', fmtMoney(data.cast) || zeroMoney()],
+    ['Đã trả (gồm tạm ứng)', fmtMoney(data.paid) || zeroMoney(), 'var(--green)'],
+    ['Còn nợ', fmtMoney(data.debt) || zeroMoney(), data.debt ? 'var(--amber)' : undefined],
     ['Tổng view', fmtFollowers(data.views) || '0'],
   ];
   return (

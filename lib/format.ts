@@ -1,9 +1,13 @@
+import { currentMarket } from './market';
 import { INFLUENCER_TYPES } from './constants';
 
 export const fmtNum = (n?: number | null) => (n || 0).toLocaleString('vi-VN');
 
+export const zeroMoney = () => (currentMarket() === 'global' ? '$0' : '0₫');
+
 export function fmtMoney(n?: number | null) {
   if (!n) return '';
+  if (currentMarket() === 'global') return '$' + fmtNum(n);
   if (n >= 1e9) return (n / 1e9).toFixed(1).replace('.0', '') + ' tỷ';
   if (n >= 1e6) return (n / 1e6).toFixed(1).replace('.0', '') + 'M₫';
   if (n >= 1e3) return (n / 1e3).toFixed(0) + 'K₫';

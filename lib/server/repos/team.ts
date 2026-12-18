@@ -5,7 +5,7 @@ const db = () => getSupabase();
 const check = (error: { message: string } | null) => { if (error) throw new Error(error.message); };
 
 export async function listStaff() {
-  const { data, error } = await db().from('users').select('id,name').eq('active', true).order('name');
+  const { data, error } = await getSupabase('vn').from('users').select('id,name').eq('active', true).order('name');
   check(error);
   return data!;
 }

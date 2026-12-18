@@ -18,7 +18,7 @@ function secretKey() {
 const fingerprint = (hash: string) => hash.slice(-12);
 
 export async function login(email: string, password: string): Promise<SessionUser | null> {
-  const { data, error } = await getSupabase().from(TABLES.users).select('id,email,name,role,password_hash,active').eq('email', email.toLowerCase()).maybeSingle();
+  const { data, error } = await getSupabase('vn').from(TABLES.users).select('id,email,name,role,password_hash,active').eq('email', email.toLowerCase()).maybeSingle();
   if (error) throw new Error(error.message);
   // Luôn so sánh bcrypt để thời gian phản hồi không lộ email nào tồn tại.
   const hash = data?.password_hash || '$2a$10$CwTycUXWue0Thq9StjUM0uJ8yXj0aK8CqKp1cP9nYy3uXx0F0mXyG';
@@ -50,7 +50,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   } catch {
     return null;
   }
-  const { data } = await getSupabase().from(TABLES.users).select('id,email,name,role,password_hash,active').eq('id', sub).maybeSingle();
+  const { data } = await getSupabase('vn').from(TABLES.users).select('id,email,name,role,password_hash,active').eq('id', sub).maybeSingle();
   if (!data || !data.active || fingerprint(data.password_hash) !== pv) return null;
   return { id: data.id, email: data.email, name: data.name, role: data.role };
 }

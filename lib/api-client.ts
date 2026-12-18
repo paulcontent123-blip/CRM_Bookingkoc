@@ -1,10 +1,12 @@
+import { currentMarket } from './market';
+
 /** Gọi API nội bộ từ giao diện. */
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/api${path}`, { ...init, headers: { 'Content-Type': 'application/json', ...init?.headers } });
+  const res = await fetch(`/api${path}`, { ...init, headers: { 'Content-Type': 'application/json', 'x-market': currentMarket(), ...init?.headers } });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
     // Phiên hết hạn giữa chừng: về trang đăng nhập.

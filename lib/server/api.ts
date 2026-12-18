@@ -2,6 +2,7 @@ import 'server-only';
 import { NextResponse } from 'next/server';
 import { ZodError, type ZodType, type ZodTypeDef } from 'zod';
 import type { Role, SessionUser } from '@/types/auth';
+import { inMarket, marketOf } from './market';
 import { prepareLog } from './activity';
 import { getSessionUser } from './auth';
 
@@ -26,6 +27,7 @@ function toError(e: unknown) {
   if (e instanceof HttpError) return fail(e.message, e.status);
   if (e instanceof ZodError) return fail('Dữ liệu không hợp lệ: ' + e.issues.map((i) => i.path.join('.')).join(', '), 400);
   if (e instanceof SyntaxError) return fail('JSON không hợp lệ.', 400);
+  if (e instanceof Error && /invalid schema|schema must be one of/i.test(e.message)) return fail('Chưa bật dữ liệu Global: vào Supabase → Project Settings → Data API, thêm "global" vào Exposed schemas rồi lưu.', 503);
   console.error(e);
   return fail('Lỗi máy chủ.', 500);
 }
@@ -42,10 +44,12 @@ export function route(fn: (args: { req: Request; params: Record<string, string>;
     try {
       const auth = await requireUser(role);
       if (auth.error) return auth.error;
-      const log = req.method === 'GET' ? null : await prepareLog(req, auth.user);
-      const res = await fn({ req, params: await ctx.params, user: auth.user });
-      await log?.(res);
-      return res;
+      return await inMarket(marketOf(req), async () => {
+        const log = req.method === 'GET' ? null : await prepareLog(req, auth.user);
+        const res = await fn({ req, params: await ctx.params, user: auth.user });
+        await log?.(res);
+        return res;
+      });
     } catch (e) {
       return toError(e);
     }

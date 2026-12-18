@@ -1,4 +1,5 @@
-import { fmtMoney } from './format';
+import { fmtMoney, zeroMoney } from './format';
+import { currentMarket } from './market';
 import type { Koc } from './types';
 
 /** "Cast báo giá" là giá riêng của KOC (cast_tt), "Phí hợp đồng" là số ghi trong hợp đồng (cast_hd). */
@@ -22,11 +23,20 @@ export const FEE_FILTERS: { value: string; label: string; range?: [number, numbe
   { value: 'none', label: 'Chưa có giá' },
 ];
 
+const USD_LEVELS: Record<string, [string, [number, number]]> = {
+  lt1: ['Dưới $50', [0, 50]], '1-5': ['$50 – $200', [50, 200]], '5-20': ['$200 – $1,000', [200, 1000]], gt20: ['Từ $1,000', [1000, 1e15]],
+};
+
+/** Mức lọc theo tiền của thị trường đang xem. */
+export const feeFilters = () => (currentMarket() === 'global'
+  ? FEE_FILTERS.map((f) => (USD_LEVELS[f.value] ? { value: f.value, label: USD_LEVELS[f.value][0], range: USD_LEVELS[f.value][1] } : f))
+  : FEE_FILTERS);
+
 export function fmtQuote(k: Partial<Koc>): string {
   if (k.fee_type === 'free') return 'Free';
   if (k.fee_type === 'affiliate') return 'Mẫu+Affiliate';
   if (k.fee_type === 'deal') return k.fee_note ? `Thỏa thuận: ${k.fee_note}` : 'Thỏa thuận';
-  if (k.fee_type === 'range') return `${fmtMoney(k.cast_tt) || '0₫'} – ${fmtMoney(k.fee_max) || '?'}`;
+  if (k.fee_type === 'range') return `${fmtMoney(k.cast_tt) || zeroMoney()} – ${fmtMoney(k.fee_max) || '?'}`;
   if (k.koc_type === 'freecast') return 'Mẫu+Affiliate';
   return fmtMoney(k.cast_tt);
 }

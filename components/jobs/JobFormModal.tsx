@@ -1,5 +1,6 @@
 'use client';
 
+import { currencyCode } from '@/lib/market';
 import { useState } from 'react';
 import { useCrm } from '@/components/CrmProvider';
 import OwnerSelect from '@/components/OwnerSelect';
@@ -58,7 +59,7 @@ export default function JobFormModal({ job, onSaved }: { job?: Job; onSaved: () 
             {Object.entries(JOB_STATUS).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
           </select>
         </div>
-        <div className="form-group"><label>Phí mỗi KOC (VND)</label><input type="number" min={0} value={form.fee} onChange={set('fee')} /></div>
+        <div className="form-group"><label>Phí mỗi KOC ({currencyCode()})</label><input type="number" min={0} value={form.fee} onChange={set('fee')} /></div>
         <div className="form-group"><label>Số KOC cần</label><input type="number" min={1} value={form.slots} onChange={set('slots')} /></div>
         <div className="form-group"><label>Hạn air</label><input type="date" value={form.deadline} onChange={set('deadline')} /></div>
         <div className="form-group"><label>Người phụ trách</label><OwnerSelect value={form.owner_id} onChange={(v) => setForm((f) => ({ ...f, owner_id: v }))} /></div>

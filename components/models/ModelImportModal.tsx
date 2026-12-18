@@ -1,5 +1,6 @@
 'use client';
 
+import { currencyCode } from '@/lib/market';
 import { useState } from 'react';
 import { useCrm } from '@/components/CrmProvider';
 import Modal from '@/components/Modal';
@@ -45,7 +46,7 @@ function toModels(text: string) {
       const v = r[i]?.trim();
       if (!k || !v) return;
       if (k === 'followers' || k === 'rate_min' || k === 'rate_max') m[k] = parseFollowers(v);
-      else if (k === 'currency') m[k] = v.toUpperCase() === 'USD' ? 'USD' : 'VND';
+      else if (k === 'currency') m[k] = v.toUpperCase() === 'VND' ? 'VND' : v.toUpperCase() === 'USD' ? 'USD' : currencyCode();
       else if (k === 'platform') m[k] = v.toLowerCase();
       else m[k] = v;
     });

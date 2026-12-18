@@ -1,5 +1,6 @@
 'use client';
 
+import { currencyCode } from '@/lib/market';
 import { useState } from 'react';
 import { useCrm } from '@/components/CrmProvider';
 import Modal from '@/components/Modal';
@@ -186,8 +187,8 @@ export default function KocFormModal({ koc }: { koc?: Koc }) {
           </select>
         </div>
         {form.fee_type === 'range' && <>
-          <div className="form-group"><label>Từ (VND)</label><input type="number" value={form.fee_from} onChange={set('fee_from')} placeholder="VD: 2000000" /></div>
-          <div className="form-group"><label>Đến (VND)</label><input type="number" value={form.fee_max} onChange={set('fee_max')} placeholder="VD: 3000000" /></div>
+          <div className="form-group"><label>Từ ({currencyCode()})</label><input type="number" value={form.fee_from} onChange={set('fee_from')} placeholder="VD: 2000000" /></div>
+          <div className="form-group"><label>Đến ({currencyCode()})</label><input type="number" value={form.fee_max} onChange={set('fee_max')} placeholder="VD: 3000000" /></div>
         </>}
         {form.fee_type === 'deal' && <div className="form-group"><label>Ghi chú thỏa thuận</label><input value={form.fee_note} onChange={set('fee_note')} placeholder="VD: tùy số video" /></div>}
       </div>

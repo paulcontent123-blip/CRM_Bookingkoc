@@ -1,5 +1,6 @@
 'use client';
 
+import { currentMarket } from '@/lib/market';
 import { useEffect, useState } from 'react';
 import { useCrm } from '@/components/CrmProvider';
 import KocFormModal from '@/components/koc/KocFormModal';
@@ -10,7 +11,7 @@ import KocGrid from '@/components/koc/KocGrid';
 import KocTable from '@/components/koc/KocTable';
 import Pagination from '@/components/Pagination';
 import { CATEGORIES, INFLUENCER_TYPES, KOC_PER_PAGE } from '@/lib/constants';
-import { FEE_FILTERS } from '@/lib/fee';
+import { feeFilters } from '@/lib/fee';
 import { fmtNum } from '@/lib/format';
 import { errorText, send } from '@/lib/api-client';
 import type { Koc, KocFilters, KocStats } from '@/lib/types';
@@ -83,7 +84,7 @@ export default function KocPage() {
         </select>
         <select value={filters.fee} onChange={(e) => set({ fee: e.target.value })}>
           <option value="">Tất cả mức phí</option>
-          {FEE_FILTERS.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}
+          {feeFilters().map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}
         </select>
         <select value={filters.kind} onChange={(e) => set({ kind: e.target.value })}>
           <option value="">Mọi dạng kênh</option>
@@ -97,7 +98,7 @@ export default function KocPage() {
           <button className={`btn btn-sm ${filters.view === 'table' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setFilters({ view: 'table' })}>☰ Bảng</button>
           <button className={`btn btn-sm ${filters.view === 'grid' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setFilters({ view: 'grid' })}>⊞ Lưới</button>
           {!!dups.data?.count && <button className="btn btn-sm" style={{ background: 'var(--amber-bg)', color: 'var(--amber)', border: '1px solid var(--amber)' }} title="KOC dùng chung link kênh" onClick={() => openModal(<KocDuplicatesModal key="dups" />)}>⚠️ KOC trùng ({dups.data.count})</button>}
-          {user?.role === 'admin' && <a className="btn btn-ghost btn-sm" href={`/api/koc/export?${query}`} title="Tải danh sách đang lọc (mở bằng Excel)" style={{ textDecoration: 'none' }}>⬇️ Xuất Excel</a>}
+          {user?.role === 'admin' && <a className="btn btn-ghost btn-sm" href={`/api/koc/export?${query}&market=${currentMarket()}`} title="Tải danh sách đang lọc (mở bằng Excel)" style={{ textDecoration: 'none' }}>⬇️ Xuất Excel</a>}
           {user?.role === 'admin' && <button className="btn btn-ghost btn-sm" title="Tính lại số campaign của KOC (có xem trước)" onClick={() => openModal(<KocCountReconcileModal key="recon" />)}>🔄 Đối soát</button>}
           <button className="btn btn-primary btn-sm" onClick={() => openModal(<KocFormModal key="new" />)}>+ Thêm KOC</button>
         </div>
