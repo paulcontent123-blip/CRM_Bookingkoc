@@ -10,7 +10,6 @@ import { useCrm } from './CrmProvider';
 const NAV = [
   { section: 'Tổng quan', items: [{ href: '/dashboard', icon: '📊', label: 'Dashboard' }, { href: '/mine', icon: '📌', label: 'Việc của tôi' }] },
   { section: 'KOC / KOL', items: [{ href: '/koc', icon: '👥', label: 'Database KOC' }, { href: '/quotes', icon: '💬', label: 'Chờ báo giá' }] },
-  { section: 'Booking Model', items: [{ href: '/models', icon: '👑', label: 'Danh sách Model' }] },
   { section: 'Campaigns', items: [{ href: '/campaigns', icon: '🤝', label: 'Campaigns & Brand' }, { href: '/jobs', icon: '💼', label: 'Job Booking' }, { href: '/showcases', icon: '🌟', label: 'Showcase', admin: true }] },
   { section: 'Tài liệu', items: [{ href: '/docs', icon: '📄', label: 'Hợp đồng & BBNT' }, { href: '/templates', icon: '📝', label: 'Templates' }] },
   { section: 'Hệ thống', items: [{ href: '/analytics', icon: '📈', label: 'Analytics' }, { href: '/activity', icon: '🕘', label: 'Nhật ký' }, { href: '/import', icon: '☁️', label: 'Đồng bộ Drive' }, { href: '/settings', icon: '⚙️', label: 'Cài đặt & Supabase' }] },
@@ -42,7 +41,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   if (!ready || !user || forbidden) return null;
   const nav = user.role === 'admin' ? NAV : NAV.filter((g) => g.section !== 'Hệ thống').map((g) => ({ ...g, items: g.items.filter((i) => !('admin' in i)) }));
 
-  const title = pathname.startsWith('/koc/') ? 'Hồ sơ KOC' : pathname.startsWith('/models/') ? 'Hồ sơ Model' : NAV.flatMap((g) => g.items).find((i) => i.href === pathname)?.label;
+  const title = pathname.startsWith('/koc/') ? 'Hồ sơ KOC' : NAV.flatMap((g) => g.items).find((i) => i.href === pathname)?.label;
 
   function globalSearch(q: string) {
     setQuery(q);
