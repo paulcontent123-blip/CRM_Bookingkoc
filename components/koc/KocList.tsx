@@ -91,7 +91,7 @@ export default function KocList({ kind = 'person' }: { kind?: 'person' | 'page' 
           {feeFilters().map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}
         </select>
         <select value={filters.missing} onChange={(e) => set({ missing: e.target.value })}>
-          <option value="">Đủ hay thiếu đều hiện</option>
+          <option value="">Tất cả</option>
           <option value="followers">Thiếu followers</option>
           <option value="price">Thiếu giá cast</option>
           <option value="phone">Thiếu SĐT</option>
