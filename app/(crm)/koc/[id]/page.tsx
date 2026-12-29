@@ -7,6 +7,7 @@ import { useParams } from 'next/navigation';
 import { CampaignStatusBadge, KocStatusBadge, KocTypeBadge } from '@/components/badges';
 import { useCrm } from '@/components/CrmProvider';
 import DocumentsPanel from '@/components/documents/DocumentsPanel';
+import IdentityPanel from '@/components/koc/IdentityPanel';
 import KocFormModal from '@/components/koc/KocFormModal';
 import PlatformIcon from '@/components/PlatformIcon';
 import { fmtQuote } from '@/lib/fee';
@@ -69,6 +70,7 @@ export default function KocProfilePage() {
           {info.filter(([, v]) => v).map(([label, v]) => <div key={label} style={row}><span style={{ color: 'var(--fg3)' }}>{label}</span><strong style={{ textAlign: 'right', overflowWrap: 'anywhere' }}>{v}</strong></div>)}
           {!info.some(([, v]) => v) && <div style={{ color: 'var(--fg3)', fontSize: 13 }}>Chưa có thông tin.</div>}
         </div>
+        <IdentityPanel id={id} />
         <div style={panel}>
           <div style={title}>📋 Lịch sử campaign<RatingTag rating={ratings.get(id)} /></div>
           {camps?.items.map(({ name, camp }) => <div key={name} style={row}><span>{name}</span>{camp ? <CampaignStatusBadge status={camp.status} /> : <span style={{ fontSize: 11, color: 'var(--fg3)' }}>— chưa có</span>}</div>)}

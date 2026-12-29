@@ -12,6 +12,7 @@ import { errorText, send } from '@/lib/api-client';
 import type { Koc } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
 import DocumentsPanel from '@/components/documents/DocumentsPanel';
+import IdentityPanel from './IdentityPanel';
 import KocCampaignsModal from './KocCampaignsModal';
 import KocFormModal from './KocFormModal';
 
@@ -189,6 +190,7 @@ export default function KocDetailModal({ id }: { id: string }) {
         <InfoRow label="🏦 STK" value={k.bank_info} mono />
       </div>
       {k.notes && <div style={{ ...box, padding: '10px 12px', fontSize: 12, color: 'var(--fg2)', marginBottom: 10 }}>{k.notes}</div>}
+      <IdentityPanel id={id} />
       <PaymentForm koc={k} />
       <div style={{ ...caption, margin: '14px 0 8px' }}>📄 Hợp đồng &amp; BBNT</div>
       <DocumentsPanel kocId={id} />

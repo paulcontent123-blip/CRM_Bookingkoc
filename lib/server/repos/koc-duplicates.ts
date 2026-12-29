@@ -1,6 +1,7 @@
 import 'server-only';
 import { HttpError } from '../api';
 import { getSupabase, TABLES } from '../supabase';
+import { mergeIdentity } from './identity';
 import { TRACKING_FIELDS } from '@/lib/tracking';
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -91,6 +92,7 @@ export async function mergeKoc(keepId: string, removeIds: string[], userId: stri
     }
     const tracked = await db.from(TABLES.campaignKoc).select(`campaign_id,${TRACKING_FIELDS.join(',')}`).eq('koc_id', removeId);
     check(tracked.error);
+    await mergeIdentity(keepId, removeId);
     const { error: e2 } = await db.rpc('merge_koc', { p_keep: keepId, p_remove: removeId, p_patch: buildPatch(keep, gone), p_user: userId });
     check(e2);
     for (const t of (tracked.data || []) as unknown as Record<string, unknown>[]) {
