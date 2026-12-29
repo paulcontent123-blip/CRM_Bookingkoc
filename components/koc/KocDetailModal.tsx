@@ -13,6 +13,8 @@ import type { Koc } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
 import DocumentsPanel from '@/components/documents/DocumentsPanel';
 import IdentityPanel from './IdentityPanel';
+import BankRows from '@/components/koc/BankRows';
+import { bankOf } from '@/lib/bank';
 import KocShowcases from '@/components/showcase/KocShowcases';
 import { KocArticles } from '@/components/showcase/Articles';
 import KocCampaignsModal from './KocCampaignsModal';
@@ -34,9 +36,12 @@ function InfoRow({ label, value, mono }: { label: string; value?: React.ReactNod
 function PaymentForm({ koc }: { koc: Koc }) {
   const { kocChanged, toast } = useCrm();
   const [busy, setBusy] = useState(false);
-  const [bank, setBank] = useState(koc.bank_account ?? koc.bank_info ?? '');
-  const [holder, setHolder] = useState(koc.bank_holder ?? '');
-  const [branch, setBranch] = useState(koc.bank_branch ?? '');
+  // Điền sẵn phần đã tách được; không tách được số thì giữ nguyên chữ gốc để không mất thông tin.
+  const parsed = bankOf(koc);
+  const whole = !parsed.account;
+  const [bank, setBank] = useState(whole ? koc.bank_account ?? koc.bank_info ?? '' : parsed.account);
+  const [holder, setHolder] = useState(whole ? koc.bank_holder ?? '' : parsed.holder);
+  const [branch, setBranch] = useState(whole ? koc.bank_branch ?? '' : [parsed.bank, parsed.branch && `CN ${parsed.branch}`].filter(Boolean).join(' – '));
   const [taxId, setTaxId] = useState(koc.tax_id ?? '');
 
   async function save() {
@@ -52,7 +57,7 @@ function PaymentForm({ koc }: { koc: Koc }) {
   }
 
   const fields: [string, string, (v: string) => void, string][] = [
-    ['Số tài khoản ngân hàng', bank, setBank, 'VD: 0123456789 – Vietcombank'],
+    ['Số tài khoản ngân hàng', bank, setBank, 'VD: 0123456789'],
     ['Tên chủ tài khoản', holder, setHolder, 'VD: NGUYEN VAN A'],
     ['Ngân hàng', branch, setBranch, 'VD: Vietcombank, Techcombank...'],
     ['MST / CCCD (chỉ để xác thực HĐ)', taxId, setTaxId, 'MST cá nhân (không lưu CCCD)'],
@@ -189,7 +194,7 @@ export default function KocDetailModal({ id }: { id: string }) {
         {k.koc_type === 'foreign' && <InfoRow label="✈️ Lịch bay" value={k.flight_schedule} />}
         {k.koc_type === 'historical' && <InfoRow label="📜 Campaign" value={k.campaign_name} />}
         {k.koc_type === 'freecast' && <InfoRow label="💜 Hình thức" value="Freecast Affiliate – nhận mẫu, hoa hồng theo đơn hàng" />}
-        <InfoRow label="🏦 STK" value={k.bank_info} mono />
+        <BankRows koc={k} />
       </div>
       {k.notes && <div style={{ ...box, padding: '10px 12px', fontSize: 12, color: 'var(--fg2)', marginBottom: 10 }}>{k.notes}</div>}
       <IdentityPanel id={id} />

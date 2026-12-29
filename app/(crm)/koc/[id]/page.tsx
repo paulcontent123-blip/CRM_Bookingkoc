@@ -15,6 +15,7 @@ import PlatformIcon from '@/components/PlatformIcon';
 import { fmtQuote } from '@/lib/fee';
 import { fmtFollowers, fmtMoney, fmtNum, initials, safeUrl, shortLink } from '@/lib/format';
 import type { Koc, KocCampaignList } from '@/lib/types';
+import BankRows from '@/components/koc/BankRows';
 import { workLabel } from '@/lib/work';
 import { useApi } from '@/lib/use-api';
 
@@ -71,7 +72,8 @@ export default function KocProfilePage() {
         <div style={panel}>
           <div style={title}>ℹ️ Thông tin</div>
           {info.filter(([, v]) => v).map(([label, v]) => <div key={label} style={row}><span style={{ color: 'var(--fg3)' }}>{label}</span><strong style={{ textAlign: 'right', overflowWrap: 'anywhere' }}>{v}</strong></div>)}
-          {!info.some(([, v]) => v) && <div style={{ color: 'var(--fg3)', fontSize: 13 }}>Chưa có thông tin.</div>}
+          <BankRows koc={k} />
+          {!info.some(([, v]) => v) && !k.bank_info && !k.bank_account && <div style={{ color: 'var(--fg3)', fontSize: 13 }}>Chưa có thông tin.</div>}
         </div>
         <IdentityPanel id={id} />
         <KocShowcases id={id} />
