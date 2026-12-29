@@ -9,7 +9,7 @@ import SavedSheets from '@/components/SavedSheets';
 import { fmtFollowers, fmtMoney } from '@/lib/format';
 
 interface Change { id: string; name: string; fields: { label: string; old: string | number | null; new: string | number }[] }
-interface Result { tabs: string[]; publicSheet: boolean; update: number; changes: Change[]; conflicts: { name: string; link: string }[]; total: number; add: number; already: number; repeated: number; noLink: number; preview: { name: string; platform_link: string; followers: number | null; cast_tt: number | null; cast_hd: number | null }[] }
+interface Result { newColumns: string[]; tabs: string[]; publicSheet: boolean; update: number; changes: Change[]; conflicts: { name: string; link: string }[]; total: number; add: number; already: number; repeated: number; noLink: number; preview: { name: string; platform_link: string; followers: number | null; cast_tt: number | null; cast_hd: number | null }[] }
 
 const show = (v: string | number | null) => (v === null || v === '' ? '—' : typeof v === 'number' ? v.toLocaleString('vi-VN') : v);
 
@@ -84,6 +84,7 @@ export default function ImportPage() {
                   : `Đã đọc tab: ${preview.tabs.join(', ')}`}
               </p>
             )}
+            {preview.newColumns.length > 0 && <p style={{ fontSize: 12, color: 'var(--fg2)', marginBottom: 10 }}>Cột mới ngoài mẫu (lưu vào hồ sơ KOC, chỉ admin xem): <strong>{preview.newColumns.join(', ')}</strong></p>}
             {preview.conflicts.length > 0 && (
               <div style={{ marginBottom: 12, fontSize: 12, color: 'var(--red)' }}>
                 {preview.conflicts.length} link đang trùng ở nhiều KOC nên không tự ghi, hãy gộp KOC trùng trước: {preview.conflicts.map((c) => c.name).join(', ')}

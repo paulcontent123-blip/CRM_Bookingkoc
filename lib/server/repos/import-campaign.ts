@@ -76,6 +76,7 @@ export async function importCampaign(v: { url: string; name: string; brand?: str
     exists: !!campaign,
     isList: !!campaign?.is_list,
     tabs: koc.tabs,
+    newColumns: koc.newColumns,
     publicSheet: koc.publicSheet,
     newKoc: koc.add,
     updatedKoc: koc.update,

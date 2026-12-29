@@ -33,7 +33,7 @@ async function existingLinks() {
 }
 
 const platformOf = (key: string) => ['instagram', 'threads', 'youtube', 'facebook'].find((p) => key.startsWith(p)) ?? 'tiktok';
-const identityOf = (r: SheetRecord): KocIdentity => Object.fromEntries(IDENTITY_FIELDS.filter((f) => r[f]).map((f) => [f, r[f]]));
+const identityOf = (r: SheetRecord): KocIdentity => ({ ...Object.fromEntries(IDENTITY_FIELDS.filter((f) => r[f]).map((f) => [f, r[f]])), ...(r.extra && { extra: r.extra }) });
 
 function newKoc(r: SheetRecord, url: string) {
   const platform = platformOf(r.key);
@@ -116,6 +116,12 @@ export async function importSheet(url: string, apply: boolean, updateExisting = 
         note(f, old, value);
         identity[f] = value;
       }
+      for (const [column, value] of Object.entries(r.extra || {})) {
+        const old = identity.extra ?? identities.get(koc.id)?.extra ?? {};
+        if (old[column] === value) continue;
+        fields.push({ label: column, old: old[column] ?? null, new: value });
+        identity.extra = { ...old, [column]: value };
+      }
     }
     return fields.length ? [{ koc, patch, identity, fields }] : [];
   });
@@ -156,6 +162,7 @@ export async function importSheet(url: string, apply: boolean, updateExisting = 
   return {
     applied: apply,
     tabs: sheet.tabs.filter(Boolean),
+    newColumns: [...new Set(sheet.records.flatMap((r) => Object.keys(r.extra || {})))],
     publicSheet: !useApi,
     total: sheet.total,
     add: fresh.length,

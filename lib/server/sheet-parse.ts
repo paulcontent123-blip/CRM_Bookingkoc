@@ -31,7 +31,11 @@ export const TEXT_FIELDS = ['name', 'phone', 'email', 'bank_info'] as const;
 
 export type SheetRecord = { link: string; key: string }
   & Partial<Record<(typeof NUMBER_FIELDS)[number], number>>
-  & Partial<Record<(typeof TEXT_FIELDS)[number] | (typeof IDENTITY_FIELDS)[number], string>>;
+  & Partial<Record<(typeof TEXT_FIELDS)[number] | (typeof IDENTITY_FIELDS)[number], string>>
+  & { extra?: Record<string, string> };
+
+// Cột đã biết (kể cả cột không lấy vì đã có cột ưu tiên hơn) và cột số thứ tự thì không phải cột mới.
+const KNOWN = new Set([...Object.values(COLUMNS).flat(), 'stt', 'tt', 'no', 'no.', '#']);
 
 const header = (c: SheetCell) => c.text.trim().replace(/\s+/g, ' ').toLowerCase().normalize('NFC');
 
@@ -46,12 +50,13 @@ function findHeader(rows: SheetCell[][]) {
       const at = aliases.map((a) => names.indexOf(a)).find((i) => i >= 0) ?? -1;
       if (at >= 0) index[field] = at;
     }
-    return { row: i, index };
+    const extra = names.flatMap((n, at) => (n && !KNOWN.has(n) ? [{ at, label: rows[i][at].text.trim().replace(/\s+/g, ' ').normalize('NFC').slice(0, 100) }] : [])).slice(0, 40);
+    return { row: i, index, extra };
   }
   return null;
 }
 
-function toRecord(row: SheetCell[], index: Partial<Record<Column, number>>): SheetRecord | null {
+function toRecord(row: SheetCell[], index: Partial<Record<Column, number>>, extra: { at: number; label: string }[]): SheetRecord | null {
   const cell = (f: Column) => (index[f] === undefined ? undefined : row[index[f]!]);
   const text = (f: Column) => cell(f)?.text.trim().normalize('NFC') || '';
   const linkText = text('link');
@@ -69,6 +74,11 @@ function toRecord(row: SheetCell[], index: Partial<Record<Column, number>>): She
     const value = f === 'id_photo_url' || f === 'signature_url' || f === 'authorization_url' ? cell(f)?.link || text(f) : text(f);
     if (value) record[f] = value.slice(0, f === 'name' ? 200 : 500);
   }
+  const more = extra.flatMap(({ at, label }) => {
+    const value = (row[at]?.link || row[at]?.text.trim().normalize('NFC') || '').slice(0, 500);
+    return value ? [[label, value]] : [];
+  });
+  if (more.length) record.extra = Object.fromEntries(more);
   return record;
 }
 
@@ -95,7 +105,7 @@ export function mergeTabs(tabs: SheetTab[]) {
     for (const row of tab.rows.slice(head.row + 1)) {
       if (!row.some((c) => c.text.trim())) continue;
       total++;
-      const record = toRecord(row, head.index);
+      const record = toRecord(row, head.index, head.extra);
       if (!record) { noLink++; continue; }
       const tracking = PRIORITY_TAB.test(tab.title);
       const cell = (name: Column) => (head.index[name] === undefined ? '' : row[head.index[name]!]?.text.trim() || '');
@@ -111,7 +121,9 @@ export function mergeTabs(tabs: SheetTab[]) {
       } else if (price(record)) quoted.set(record.key, { ...quoted.get(record.key), [round]: price(record)! });
       if (inTab.has(record.key)) { repeated++; continue; }
       inTab.add(record.key);
-      records.set(record.key, { ...records.get(record.key), ...record });
+      const before = records.get(record.key);
+      const extra = { ...before?.extra, ...record.extra };
+      records.set(record.key, { ...before, ...record, ...(Object.keys(extra).length && { extra }) });
       if (tracking) (tracked ??= new Set()).add(record.key);
     }
   }

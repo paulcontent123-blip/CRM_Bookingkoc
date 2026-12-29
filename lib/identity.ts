@@ -12,4 +12,5 @@ export const IDENTITY_LABELS = {
 
 export type IdentityField = keyof typeof IDENTITY_LABELS;
 export const IDENTITY_FIELDS = Object.keys(IDENTITY_LABELS) as IdentityField[];
-export type KocIdentity = Partial<Record<IdentityField, string | null>>;
+/** extra: cột trên sheet mà hệ thống chưa biết (tên cột -> giá trị). */
+export type KocIdentity = Partial<Record<IdentityField, string | null>> & { extra?: Record<string, string> | null };

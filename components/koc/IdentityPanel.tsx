@@ -13,7 +13,8 @@ function Panel({ id }: { id: string }) {
   const rows = IDENTITY_FIELDS.filter((f) => data?.[f]);
   const [version, setVersion] = useState(0);
   const files = useApi<{ id: string; file_name: string }[]>(`/identity-files?koc_id=${id}`, kocVersion + version).data || [];
-  if (!rows.length && !files.length) return null;
+  const extra = Object.entries(data?.extra || {});
+  if (!rows.length && !files.length && !extra.length) return null;
 
   async function open(fileId: string) {
     try { window.open((await api<{ url: string }>(`/identity-files/${fileId}`)).url, '_blank', 'noopener'); } catch (e) { toast(errorText(e), 'red'); }
@@ -36,6 +37,15 @@ function Panel({ id }: { id: string }) {
           </div>
         );
       })}
+      {extra.length > 0 && <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--fg3)', padding: '8px 0 4px' }}>Cột thêm từ sheet</div>}
+      {extra.map(([label, value]) => (
+        <div key={label} className="info-row">
+          <span>{label}</span>
+          <strong style={{ overflowWrap: 'anywhere', textAlign: 'right' }}>
+            {value.startsWith('https://') ? <a href={value} target="_blank" rel="noreferrer">Mở link</a> : value}
+          </strong>
+        </div>
+      ))}
       {files.map((x) => (
         <div key={x.id} className="info-row" style={{ gap: 8 }}>
           <span style={{ flex: 1, overflowWrap: 'anywhere' }}>{x.file_name}</span>

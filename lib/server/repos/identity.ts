@@ -25,11 +25,14 @@ export async function getIdentities(ids: string[]) {
 
 /** Ghi cả dòng: ô không truyền giá trị giữ nguyên nhờ được trộn với dòng cũ ở nơi gọi. */
 export async function saveIdentities(rows: Row[]) {
+  // Chỉ gửi cột extra khi có dữ liệu, để database chưa chạy migration mới vẫn lưu được hồ sơ.
+  const withExtra = rows.some((r) => Object.keys(r.extra || {}).length);
   const now = new Date().toISOString();
   for (let i = 0; i < rows.length; i += 500) {
     const chunk = rows.slice(i, i + 500).map((r) => ({
       koc_id: r.koc_id,
       ...Object.fromEntries(IDENTITY_FIELDS.map((f) => [f, r[f] ?? null])),
+      ...(withExtra && { extra: r.extra ?? {} }),
       updated_at: now,
     }));
     check((await table().upsert(chunk, { onConflict: 'koc_id' })).error);
@@ -45,5 +48,5 @@ export async function mergeIdentity(keepId: string, removeId: string) {
   const gone = rows.find((r) => r.koc_id === removeId);
   if (!gone) return;
   const keep = rows.find((r) => r.koc_id === keepId);
-  await saveIdentities([{ koc_id: keepId, ...Object.fromEntries(IDENTITY_FIELDS.map((f) => [f, keep?.[f] || gone[f]])) }]);
+  await saveIdentities([{ koc_id: keepId, ...Object.fromEntries(IDENTITY_FIELDS.map((f) => [f, keep?.[f] || gone[f]])), extra: { ...gone.extra, ...keep?.extra } }]);
 }

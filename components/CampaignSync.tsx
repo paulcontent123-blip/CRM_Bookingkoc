@@ -12,7 +12,7 @@ interface Totals { cast: number | null; videos: number; rounds: number }
 
 interface Result {
   campaignId: string | null; exists: boolean; isList: boolean; tabs: string[]; publicSheet: boolean;
-  newKoc: number; updatedKoc: number; add: number; kept: number; conflicts: { name: string }[];
+  newColumns: string[]; newKoc: number; updatedKoc: number; add: number; kept: number; conflicts: { name: string }[];
   members: { key: string; name: string; price: number | null; videos: number; rounds: number; isNew: boolean }[];
   changed: { kocId: string; name: string; old: Totals; new: Totals }[];
 }
@@ -84,6 +84,7 @@ export default function CampaignSync() {
             {' '}Trong database: {result.newKoc} KOC mới, {result.updatedKoc} KOC được cập nhật theo sheet.
           </p>
           <p style={line}>{result.publicSheet ? '⚠️ Chỉ đọc một tab của sheet công khai.' : result.tabs.length > 0 && `Đã đọc tab: ${result.tabs.join(', ')}`}</p>
+          {result.newColumns.length > 0 && <p style={line}>Cột thêm (lưu vào hồ sơ KOC, chỉ admin xem): {result.newColumns.join(', ')}</p>}
           {result.isList && <p style={{ ...line, color: 'var(--amber)' }}>Campaign này đang được tick &quot;Chỉ là list&quot; nên không tính vào số campaign của KOC.</p>}
           {result.conflicts.length > 0 && <p style={{ ...line, color: 'var(--red)' }}>Link trùng ở nhiều KOC, không đưa vào: {result.conflicts.map((c) => c.name).join(', ')}</p>}
           <div style={{ maxHeight: 260, overflow: 'auto', marginBottom: 10 }}>
