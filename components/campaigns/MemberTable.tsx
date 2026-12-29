@@ -9,8 +9,10 @@ import { STAGES } from '@/lib/stages';
 import { debtOf } from '@/lib/tracking';
 import type { CampaignMember } from '@/lib/types';
 
-type Field = 'cast_amount' | 'advance' | 'paid' | 'pay_due' | 'video_url' | 'air_date' | 'views' | 'likes' | 'comments';
+type Field = 'videos' | 'rounds' | 'cast_amount' | 'advance' | 'paid' | 'pay_due' | 'video_url' | 'air_date' | 'views' | 'likes' | 'comments';
 const COLUMNS: { key: Field; label: string; type: string; width: number; money?: boolean }[] = [
+  { key: 'rounds', label: 'Số đợt', type: 'number', width: 70 },
+  { key: 'videos', label: 'Số video', type: 'number', width: 70 },
   { key: 'cast_amount', label: 'Cast', type: 'number', width: 110, money: true },
   { key: 'advance', label: 'Tạm ứng', type: 'number', width: 110, money: true },
   { key: 'paid', label: 'Trả thêm', type: 'number', width: 110, money: true },
@@ -41,7 +43,8 @@ export default function MemberTable({ campaignId, members }: { campaignId: strin
     const value = raw.trim();
     if (value === String(m[key] ?? '')) return;
     if (key === 'video_url' && value && !/^https?:\/\//i.test(value)) return toast('⚠️ Link video cần bắt đầu bằng https://', 'red');
-    patch(m.koc.id, { [key]: !value ? null : type === 'number' ? Math.max(0, parseInt(value)) : value });
+    const count = key === 'videos' || key === 'rounds'; // ít nhất là 1
+    patch(m.koc.id, { [key]: count ? Math.max(1, parseInt(value) || 1) : !value ? null : type === 'number' ? Math.max(0, parseInt(value)) : value });
   }
 
   async function remove(m: CampaignMember) {

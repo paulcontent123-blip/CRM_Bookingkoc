@@ -29,6 +29,7 @@ export interface Koc {
   fee_note?: string | null;
   platform_link?: string | null;
   platform_type?: string;
+  channel_kind?: 'person' | 'page' | 'group' | null;
   phone?: string | null;
   contact?: string;
   email?: string | null;
@@ -47,6 +48,7 @@ export interface Koc {
 
 export interface Campaign {
   id: string;
+  is_list?: boolean;
   owner_id?: string | null;
   name: string;
   brand_name?: string;
@@ -67,6 +69,7 @@ export interface KocFilters {
   fee: string;
   kind: string;
   worked: string;
+  missing: string;
   page: number;
   view: 'table' | 'grid';
 }
@@ -84,7 +87,7 @@ export interface KocStats {
 
 export interface KocCampaignList {
   name: string;
-  items: { name: string; camp: { name: string; brand_name: string | null; status: string } | null }[];
+  items: { name: string; videos: number | null; rounds: number | null; camp: { name: string; brand_name: string | null; status: string } | null }[];
 }
 
 export interface CampaignMember extends Tracking {

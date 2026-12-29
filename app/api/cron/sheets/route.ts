@@ -2,6 +2,7 @@ import { fail, ok, publicRoute } from '@/lib/server/api';
 import { checkAllSheets } from '@/lib/server/repos/saved-sheets';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 // Vercel Cron gọi kèm "Authorization: Bearer <CRON_SECRET>".
 export const GET = publicRoute(async (req) => {

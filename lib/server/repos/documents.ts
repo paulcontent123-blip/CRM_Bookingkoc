@@ -18,7 +18,7 @@ export function assertCanUpload(user: SessionUser, kind: string) {
 
 function checkFile(fileName: string, mime: string) {
   const ext = fileName.split('.').pop()?.toLowerCase() || '';
-  if (!DOC_MIME[ext]?.includes(mime)) throw new HttpError(400, 'Chỉ nhận PDF, Word, Excel, PNG, JPG.');
+  if (!DOC_MIME[ext]?.includes(mime)) throw new HttpError(400, 'Chỉ nhận PDF, Word, Excel, PNG, JPG, HEIC.');
   return ext;
 }
 
@@ -56,10 +56,12 @@ export async function createDocument(user: SessionUser, v: { kind: string; name:
   return data!;
 }
 
-export async function downloadUrl(id: string) {
-  const { data: d, error } = await table().select('storage_path,file_name').eq('id', id).maybeSingle();
+export async function downloadUrl(user: SessionUser, id: string) {
+  const { data: d, error } = await table().select('kind,storage_path,file_name').eq('id', id).maybeSingle();
   check(error);
   if (!d?.storage_path) throw new HttpError(404, 'Không tìm thấy tài liệu.');
+  // Hợp đồng thường có CCCD và số tài khoản.
+  if (d.kind === 'contract' && user.role !== 'admin') throw new HttpError(403, 'Chỉ admin được tải hợp đồng.');
   const { data, error: e2 } = await storage().createSignedUrl(d.storage_path, 60, { download: d.file_name || true });
   check(e2);
   return { url: data!.signedUrl };

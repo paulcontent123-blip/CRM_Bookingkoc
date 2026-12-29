@@ -2,7 +2,7 @@ import 'server-only';
 import { IDENTITY_FIELDS, IDENTITY_LABELS, type KocIdentity } from '@/lib/identity';
 import { HttpError } from '../api';
 import { readSpreadsheet } from '../google-sheets';
-import { mergeTabs, NUMBER_FIELDS, TEXT_FIELDS, type SheetRecord } from '../sheet-parse';
+import { mergeTabs, NUMBER_FIELDS, TEXT_FIELDS, type Round, type SheetRecord } from '../sheet-parse';
 import { getSupabase, TABLES } from '../supabase';
 import { getIdentities, saveIdentities } from './identity';
 import { normLink } from './koc-duplicates';
@@ -50,11 +50,14 @@ function newKoc(r: SheetRecord, url: string) {
     channels: [{ platform, link, ...price }],
     koc_type: 'standard',
     status: 'active',
-    source_sheets: [url.slice(0, 80)],
+    source_sheets: [url.slice(0, 500)],
   };
 }
 
-export async function importSheet(url: string, apply: boolean, updateExisting = false) {
+/** Người trong sheet kèm id KOC (null: KOC mới, chưa được tạo vì đang xem trước). */
+export interface SheetMember { kocId: string | null; key: string; name: string; work: Record<string, Round> }
+
+export async function importSheet(url: string, apply: boolean, updateExisting = false, collect?: (members: SheetMember[]) => void) {
   const { useApi, tabs } = await readSpreadsheet(url);
   const sheet = mergeTabs(tabs);
   if (!sheet.tabs.length) throw new HttpError(400, 'Không tìm thấy cột "Link" (hoặc "Link TikTok", "LINK KOC") trong 10 dòng đầu của sheet.');
@@ -117,6 +120,7 @@ export async function importSheet(url: string, apply: boolean, updateExisting = 
     return fields.length ? [{ koc, patch, identity, fields }] : [];
   });
 
+  const newIds = new Map<string, string>();
   if (apply) {
     const db = getSupabase();
     const identityRows: (KocIdentity & { koc_id: string })[] = [];
@@ -125,6 +129,7 @@ export async function importSheet(url: string, apply: boolean, updateExisting = 
       check(error);
       const byKey = new Map(fresh.map((r) => [r.key, identityOf(r)]));
       for (const k of data!) {
+        newIds.set(normLink(k.platform_link), k.id);
         const identity = byKey.get(normLink(k.platform_link));
         if (identity && Object.keys(identity).length) identityRows.push({ koc_id: k.id, ...identity });
       }
@@ -138,6 +143,16 @@ export async function importSheet(url: string, apply: boolean, updateExisting = 
     if (identityRows.length) await saveIdentities(identityRows);
   }
 
+  // Khoá đợt gắn với từng sheet: đồng bộ lại cùng sheet thì ghi đè, sheet khác thì cộng thêm.
+  const sheetId = url.match(/\/d\/([A-Za-z0-9_-]+)/)?.[1] ?? url;
+  // Có tab TRACKING thì chỉ người trong tab đó là đã làm; không có thì lấy cả sheet.
+  collect?.(sheet.records.filter((r) => (!sheet.tracked || sheet.tracked.has(r.key)) && existing.get(r.key) !== null).map((r) => ({
+    kocId: existing.get(r.key)?.id ?? newIds.get(r.key) ?? null,
+    key: r.key,
+    name: r.name || existing.get(r.key)?.name || 'KOC Import',
+    work: Object.fromEntries(Object.entries(sheet.work.get(r.key)!).map(([n, done]) => [`${sheetId}#${n}`, done])),
+  })));
+
   return {
     applied: apply,
     tabs: sheet.tabs.filter(Boolean),
@@ -150,6 +165,6 @@ export async function importSheet(url: string, apply: boolean, updateExisting = 
     update: updates.length,
     changes: updates.slice(0, 500).map((u) => ({ id: u.koc.id, name: u.koc.name, fields: u.fields })),
     conflicts: conflicts.slice(0, 200),
-    preview: fresh.slice(0, 200).map((r) => ({ name: r.name || 'KOC Import', platform_link: r.link, followers: r.followers ?? null, cast_tt: r.cast_tt ?? null })),
+    preview: fresh.slice(0, 200).map((r) => ({ name: r.name || 'KOC Import', platform_link: r.link, followers: r.followers ?? null, cast_tt: r.cast_tt ?? null, cast_hd: r.cast_hd ?? null })),
   };
 }

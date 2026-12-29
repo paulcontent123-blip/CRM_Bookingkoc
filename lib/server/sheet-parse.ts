@@ -5,10 +5,11 @@ import { normLink } from './repos/koc-duplicates';
 
 const COLUMNS = {
   name: ['tên', 'name', 'tên koc'],
-  link: ['link tiktok', 'link koc', 'platform', 'link'],
+  link: ['link tiktok', 'link koc', 'link', 'platform'],
   followers: ['followers', 'follower'],
-  cast_tt: ['cast tt', 'giá cast/vid', 'cast'],
-  cast_hd: ['cast hđ', 'cast hd'],
+  // Cast thực tế chỉ lấy từ cột ghi rõ; cột "cast" chung được hiểu là cast hợp đồng.
+  cast_tt: ['cast tt', 'cast thực tế', 'cast internal', 'giá internal', 'internal'],
+  cast_hd: ['cast hđ', 'cast hd', 'cast hợp đồng', 'cast', 'giá cast/vid'],
   phone: ['sđt', 'số điện thoại', 'phone'],
   email: ['email'],
   bank_info: ['tài khoản ngân hàng', 'stk'],
@@ -19,6 +20,9 @@ const COLUMNS = {
   address: ['địa chỉ'],
   id_photo_url: ['ảnh cccd'],
   signature_url: ['chữ ký mẫu'],
+  authorization_url: ['guq', 'giấy uỷ quyền', 'giấy ủy quyền'],
+  videos: ['số video', 'số lượng video', 'sl video', 'số clip'],
+  round: ['đợt', 'đợt làm'],
 };
 type Column = keyof typeof COLUMNS;
 
@@ -38,7 +42,8 @@ function findHeader(rows: SheetCell[][]) {
     if (!names.some((n) => COLUMNS.link.includes(n))) continue;
     const index: Partial<Record<Column, number>> = {};
     for (const [field, aliases] of Object.entries(COLUMNS) as [Column, string[]][]) {
-      const at = names.findIndex((n) => aliases.includes(n));
+      // Tên đứng trước trong danh sách được ưu tiên.
+      const at = aliases.map((a) => names.indexOf(a)).find((i) => i >= 0) ?? -1;
       if (at >= 0) index[field] = at;
     }
     return { row: i, index };
@@ -60,18 +65,27 @@ function toRecord(row: SheetCell[], index: Partial<Record<Column, number>>): She
     if (n) record[f] = n;
   }
   for (const f of [...TEXT_FIELDS, ...IDENTITY_FIELDS]) {
-    // Cột ảnh/chữ ký: ưu tiên link Drive, không có thì giữ tên hiển thị.
-    const value = f === 'id_photo_url' || f === 'signature_url' ? cell(f)?.link || text(f) : text(f);
+    // Cột ảnh/chữ ký/uỷ quyền: ưu tiên link Drive, không có thì giữ tên hiển thị.
+    const value = f === 'id_photo_url' || f === 'signature_url' || f === 'authorization_url' ? cell(f)?.link || text(f) : text(f);
     if (value) record[f] = value.slice(0, f === 'name' ? 200 : 500);
   }
   return record;
 }
 
+/** Việc đã làm trong một đợt: số video và tiền của đợt đó (nếu sheet có ghi). */
+export interface Round { v: number; c?: number }
+
+const roundOf = (title: string) => Number(title.normalize('NFC').match(/đợt\s*0*(\d+)/i)?.[1] || 1);
+const price = (r: SheetRecord) => r.cast_tt ?? r.cast_hd;
+
 /** Gộp các tab theo link. Ô trống không đè; tab TRACKING đè lên tab khác. */
 export function mergeTabs(tabs: SheetTab[]) {
   const records = new Map<string, SheetRecord>();
   const used: string[] = [];
+  let tracked: Set<string> | null = null; // link có trong tab TRACKING (đã làm thật)
   let total = 0, noLink = 0, repeated = 0;
+  const work = new Map<string, Record<number, Round>>(); // chỉ tính từ tab TRACKING
+  const quoted = new Map<string, Record<number, number>>(); // giá theo đợt ở tab báo phí
   const ordered = [...tabs].sort((a, b) => Number(PRIORITY_TAB.test(a.title)) - Number(PRIORITY_TAB.test(b.title)));
   for (const tab of ordered) {
     const head = findHeader(tab.rows);
@@ -83,10 +97,29 @@ export function mergeTabs(tabs: SheetTab[]) {
       total++;
       const record = toRecord(row, head.index);
       if (!record) { noLink++; continue; }
+      const tracking = PRIORITY_TAB.test(tab.title);
+      const cell = (name: Column) => (head.index[name] === undefined ? '' : row[head.index[name]!]?.text.trim() || '');
+      const round = Number(cell('round').match(/\d+/)?.[0]) || roundOf(tab.title);
+      if (tracking) {
+        // Mỗi dòng trong TRACKING là một lần làm, trừ khi sheet ghi sẵn số video.
+        const rounds = work.get(record.key) ?? {};
+        const done = rounds[round] ?? { v: 0 };
+        done.v += Number(cell('videos').match(/\d+/)?.[0]) || 1;
+        if (price(record)) done.c = (done.c || 0) + price(record)!;
+        rounds[round] = done;
+        work.set(record.key, rounds);
+      } else if (price(record)) quoted.set(record.key, { ...quoted.get(record.key), [round]: price(record)! });
       if (inTab.has(record.key)) { repeated++; continue; }
       inTab.add(record.key);
       records.set(record.key, { ...records.get(record.key), ...record });
+      if (tracking) (tracked ??= new Set()).add(record.key);
     }
   }
-  return { records: [...records.values()], tabs: used, total, noLink, repeated };
+  // Đợt không ghi tiền ở TRACKING: lấy giá báo phí cùng đợt, không có thì giá báo mới nhất.
+  for (const [key, record] of records) {
+    const rounds = work.get(key) ?? { 1: { v: 1 } };
+    for (const [n, done] of Object.entries(rounds)) done.c ??= quoted.get(key)?.[Number(n)] ?? price(record);
+    work.set(key, rounds);
+  }
+  return { records: [...records.values()], work, tracked, tabs: used, total, noLink, repeated };
 }

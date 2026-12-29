@@ -7,7 +7,7 @@ import ProfileLink from '@/components/ProfileLink';
 import { api, errorText } from '@/lib/api-client';
 import { fmtFollowers, fmtMoney } from '@/lib/format';
 
-interface Item { id: string; name: string; platform_link: string | null; followers: number | null; cast_tt: number | null; fee_type: string | null; region: string | null; category: string | null }
+interface Item { id: string; name: string; platform_link: string | null; followers: number | null; cast_tt: number | null; cast_hd: number | null; fee_type: string | null; region: string | null; category: string | null }
 
 /** Gợi ý KOC theo ngân sách, followers, khu vực, lĩnh vực; KOC đánh giá tốt xếp trước. */
 export default function SuggestKoc({ campaignId, busy, onAdd }: { campaignId: string; busy: boolean; onAdd: (k: { id: string; name: string }, cast: number | null) => void }) {
@@ -46,8 +46,8 @@ export default function SuggestKoc({ campaignId, busy, onAdd }: { campaignId: st
             <div style={{ fontWeight: 600 }}>{k.name}<RatingTag rating={ratings.get(k.id)} /></div>
             <div style={{ fontSize: 11, color: 'var(--fg3)', overflowWrap: 'anywhere' }}><ProfileLink url={k.platform_link} /> · {fmtFollowers(k.followers) || '—'}{k.region && ` · ${k.region}`}</div>
           </div>
-          <span style={{ color: 'var(--green)' }}>{k.fee_type === 'free' ? 'Free' : k.fee_type === 'affiliate' ? 'Mẫu + Affiliate' : fmtMoney(k.cast_tt) || '—'}</span>
-          <button className="btn btn-primary btn-xs" disabled={busy || added.includes(k.id)} onClick={() => { onAdd(k, k.fee_type ? null : k.cast_tt); setAdded((a) => [...a, k.id]); }}>{added.includes(k.id) ? 'Đã thêm' : 'Thêm'}</button>
+          <span style={{ color: 'var(--green)' }}>{k.fee_type === 'free' ? 'Free' : k.fee_type === 'affiliate' ? 'Mẫu + Affiliate' : fmtMoney(k.cast_tt || k.cast_hd) || '—'}</span>
+          <button className="btn btn-primary btn-xs" disabled={busy || added.includes(k.id)} onClick={() => { onAdd(k, k.fee_type ? null : k.cast_tt || k.cast_hd); setAdded((a) => [...a, k.id]); }}>{added.includes(k.id) ? 'Đã thêm' : 'Thêm'}</button>
         </div>
       ))}
     </details>

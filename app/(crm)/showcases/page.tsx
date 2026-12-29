@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useCrm } from '@/components/CrmProvider';
+import { ArticleLibrary } from '@/components/showcase/Articles';
 import ShowcaseEditModal from '@/components/showcase/ShowcaseEditModal';
 import { errorText, send } from '@/lib/api-client';
 import type { Showcase } from '@/lib/showcase';
@@ -70,6 +71,7 @@ export default function ShowcasesPage() {
           </table>
         )}
       </div>
+      <ArticleLibrary />
     </>
   );
 }

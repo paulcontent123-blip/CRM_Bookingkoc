@@ -9,7 +9,8 @@ import { useCrm } from './CrmProvider';
 
 const NAV = [
   { section: 'Tổng quan', items: [{ href: '/dashboard', icon: '📊', label: 'Dashboard' }, { href: '/mine', icon: '📌', label: 'Việc của tôi' }] },
-  { section: 'KOC / KOL', items: [{ href: '/koc', icon: '👥', label: 'Database KOC' }, { href: '/quotes', icon: '💬', label: 'Chờ báo giá' }] },
+  { section: 'KOC / KOL', items: [{ href: '/koc', icon: '👥', label: 'Database KOC' }, { href: '/fanpage', icon: '📄', label: 'Fanpage' }, { href: '/group', icon: '🫂', label: 'Group' }, { href: '/quotes', icon: '💬', label: 'Chờ báo giá' }] },
+  { section: 'Báo chí', items: [{ href: '/press', icon: '📰', label: 'Báo chí' }] },
   { section: 'Campaigns', items: [{ href: '/campaigns', icon: '🤝', label: 'Campaigns & Brand' }, { href: '/jobs', icon: '💼', label: 'Job Booking' }, { href: '/reports', icon: '🧾', label: 'Báo cáo', admin: true }, { href: '/showcases', icon: '🌟', label: 'Showcase', admin: true }] },
   { section: 'Tài liệu', items: [{ href: '/docs', icon: '📄', label: 'Hợp đồng & BBNT' }, { href: '/templates', icon: '📝', label: 'Templates' }] },
   { section: 'Hệ thống', items: [{ href: '/analytics', icon: '📈', label: 'Analytics' }, { href: '/activity', icon: '🕘', label: 'Nhật ký' }, { href: '/import', icon: '☁️', label: 'Đồng bộ Drive' }, { href: '/settings', icon: '⚙️', label: 'Cài đặt & Supabase' }] },
@@ -50,7 +51,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       return;
     }
     setFilters({ search: q, page: 1 });
-    if (pathname !== '/koc') router.push('/koc');
+    if (!['/koc', '/fanpage', '/group'].includes(pathname)) router.push('/koc');
   }
 
   return (

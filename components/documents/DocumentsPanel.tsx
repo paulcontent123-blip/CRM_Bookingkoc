@@ -56,7 +56,7 @@ export default function DocumentsPanel({ template, kocId, campaignId }: { templa
             </small>
             {d.notes && <small style={{ display: 'block', color: 'var(--fg2)' }}>{d.notes}</small>}
           </span>
-          <button className="btn btn-ghost btn-sm" onClick={() => download(d)}>⬇️ Tải về</button>
+          {(d.kind !== 'contract' || user?.role === 'admin') && <button className="btn btn-ghost btn-sm" onClick={() => download(d)}>⬇️ Tải về</button>}
           {user?.role === 'admin' && <button className="btn btn-danger btn-sm" onClick={() => remove(d)}>🗑️</button>}
         </div>
       ))}
@@ -69,7 +69,8 @@ function UploadForm({ template, kocId, campaignId, onDone }: { template?: boolea
   const [kind, setKind] = useState(template ? 'template' : 'contract');
   const [name, setName] = useState('');
   const [notes, setNotes] = useState('');
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  const [progress, setProgress] = useState('');
   const [camp, setCamp] = useState(campaignId || '');
   const [koc, setKoc] = useState<{ id: string; name: string } | null>(null);
   const [kocSearch, setKocSearch] = useState('');
@@ -84,25 +85,40 @@ function UploadForm({ template, kocId, campaignId, onDone }: { template?: boolea
   }, [kocSearch]);
 
   async function submit() {
-    if (!file) return toast('⚠️ Chọn file cần tải lên', 'red');
-    if (!name.trim()) return toast('⚠️ Nhập tên tài liệu', 'red');
+    if (!files.length) return toast('⚠️ Chọn file cần tải lên', 'red');
+    if (files.length === 1 && !name.trim()) return toast('⚠️ Nhập tên tài liệu', 'red');
     if (!template && !kocId && !koc) return toast('⚠️ Chọn KOC cho tài liệu', 'red');
     setBusy(true);
-    try {
-      const mime = mimeOf(file);
-      const sign = await send<{ path: string; signedUrl: string }>('POST', '/documents/sign', { kind, file_name: file.name, mime, size: file.size });
-      const fd = new FormData();
-      fd.append('cacheControl', '3600');
-      fd.append('', file);
-      const up = await fetch(sign.signedUrl, { method: 'PUT', body: fd });
-      if (!up.ok) throw new Error('Tải file lên thất bại, thử lại.');
-      await send('POST', '/documents', { kind, name: name.trim(), storage_path: sign.path, file_name: file.name, mime, size: file.size, koc_id: kocId || koc?.id || null, campaign_id: camp || null, notes: notes.trim() || null });
-      toast('✅ Đã tải tài liệu lên', 'green');
-      onDone();
-    } catch (e) {
-      toast(errorText(e), 'red');
-      setBusy(false);
+    const failed: File[] = [];
+    let lastError = '';
+    for (const [i, file] of files.entries()) {
+      setProgress(`${i + 1}/${files.length}`);
+      try {
+        const mime = mimeOf(file);
+        const sign = await send<{ path: string; signedUrl: string }>('POST', '/documents/sign', { kind, file_name: file.name, mime, size: file.size });
+        const fd = new FormData();
+        fd.append('cacheControl', '3600');
+        fd.append('', new File([file], file.name, { type: mime })); // HEIC thường không có sẵn kiểu file
+        const up = await fetch(sign.signedUrl, { method: 'PUT', body: fd });
+        if (!up.ok) throw new Error('Tải file lên thất bại, thử lại.');
+        // Nhiều file: mỗi tài liệu lấy tên file, thêm tiền tố nếu có nhập.
+        const own = file.name.replace(/\.[^.]+$/, '');
+        const title = files.length === 1 ? name.trim() : [name.trim(), own].filter(Boolean).join(' - ');
+        await send('POST', '/documents', { kind, name: title.slice(0, 200), storage_path: sign.path, file_name: file.name, mime, size: file.size, koc_id: kocId || koc?.id || null, campaign_id: camp || null, notes: notes.trim() || null });
+      } catch (e) {
+        failed.push(file);
+        lastError = `${file.name}: ${errorText(e)}`;
+      }
     }
+    if (!failed.length) {
+      toast(`✅ Đã tải lên ${files.length} tài liệu`, 'green');
+      return onDone();
+    }
+    // Giữ lại file lỗi để bấm Lưu lần nữa.
+    setFiles(failed);
+    setProgress('');
+    setBusy(false);
+    toast(`Lỗi ${failed.length} file. ${lastError}`, 'red');
   }
 
   return (
@@ -113,7 +129,7 @@ function UploadForm({ template, kocId, campaignId, onDone }: { template?: boolea
             <select value={kind} onChange={(e) => setKind(e.target.value)}><option value="contract">📝 Hợp đồng</option><option value="bbnt">✅ BBNT</option></select>
           </div>
         )}
-        <div className="form-group"><label>Tên tài liệu *</label><input value={name} onChange={(e) => setName(e.target.value)} placeholder={template ? 'VD: Hợp đồng KOC Standard' : 'VD: HĐ Linh Hồng Nguyên - AEON 20.10'} /></div>
+        <div className="form-group"><label>{files.length > 1 ? 'Tiền tố tên (không bắt buộc)' : 'Tên tài liệu *'}</label><input value={name} onChange={(e) => setName(e.target.value)} placeholder={template ? 'VD: Hợp đồng KOC Standard' : 'VD: HĐ Linh Hồng Nguyên - AEON 20.10'} /></div>
         {showPickers && !kocId && (
           <div className="form-group form-full"><label>KOC *</label>
             {koc ? (
@@ -132,11 +148,11 @@ function UploadForm({ template, kocId, campaignId, onDone }: { template?: boolea
           </div>
         )}
         <div className="form-group form-full"><label>Ghi chú</label><input value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
-        <div className="form-group form-full"><label>File * (PDF, Word, Excel, PNG, JPG — tối đa 20 MB)</label>
-          <input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg" onChange={(e) => { const f = e.target.files?.[0] || null; setFile(f); if (f && !name) setName(f.name.replace(/\.[^.]+$/, '')); }} />
+        <div className="form-group form-full"><label>File * (chọn được nhiều file: PDF, Word, Excel, PNG, JPG, HEIC — mỗi file tối đa 20 MB){files.length > 1 ? ` · đã chọn ${files.length}` : ''}</label>
+          <input type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.heic,.heif" onChange={(e) => { const list = [...(e.target.files || [])]; setFiles(list); if (list.length === 1 && !name) setName(list[0].name.replace(/\.[^.]+$/, '')); else if (list.length > 1) setName(''); }} />
         </div>
       </div>
-      <button className="btn btn-primary btn-sm" style={{ marginTop: 10 }} disabled={busy} onClick={submit}>{busy ? '⏳ Đang tải lên...' : '💾 Lưu tài liệu'}</button>
+      <button className="btn btn-primary btn-sm" style={{ marginTop: 10 }} disabled={busy} onClick={submit}>{busy ? `⏳ Đang tải lên ${progress}` : '💾 Lưu tài liệu'}</button>
     </div>
   );
 }

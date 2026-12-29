@@ -8,11 +8,14 @@ import { CampaignStatusBadge, KocStatusBadge, KocTypeBadge } from '@/components/
 import { useCrm } from '@/components/CrmProvider';
 import DocumentsPanel from '@/components/documents/DocumentsPanel';
 import IdentityPanel from '@/components/koc/IdentityPanel';
+import KocShowcases from '@/components/showcase/KocShowcases';
+import { KocArticles } from '@/components/showcase/Articles';
 import KocFormModal from '@/components/koc/KocFormModal';
 import PlatformIcon from '@/components/PlatformIcon';
 import { fmtQuote } from '@/lib/fee';
 import { fmtFollowers, fmtMoney, fmtNum, initials, safeUrl, shortLink } from '@/lib/format';
 import type { Koc, KocCampaignList } from '@/lib/types';
+import { workLabel } from '@/lib/work';
 import { useApi } from '@/lib/use-api';
 
 interface Yt { configured: boolean; title?: string; subscribers?: number; views?: number; videos?: { id: string; title: string; published: string; views: number }[] }
@@ -71,9 +74,11 @@ export default function KocProfilePage() {
           {!info.some(([, v]) => v) && <div style={{ color: 'var(--fg3)', fontSize: 13 }}>Chưa có thông tin.</div>}
         </div>
         <IdentityPanel id={id} />
+        <KocShowcases id={id} />
+        <KocArticles id={id} />
         <div style={panel}>
           <div style={title}>📋 Lịch sử campaign<RatingTag rating={ratings.get(id)} /></div>
-          {camps?.items.map(({ name, camp }) => <div key={name} style={row}><span>{name}</span>{camp ? <CampaignStatusBadge status={camp.status} /> : <span style={{ fontSize: 11, color: 'var(--fg3)' }}>— chưa có</span>}</div>)}
+          {camps?.items.map(({ name, videos, rounds, camp }) => <div key={name} style={row}><span>{name}{videos !== null && <small style={{ color: 'var(--fg3)', marginLeft: 8 }}>{workLabel(videos, rounds)}</small>}</span>{camp ? <CampaignStatusBadge status={camp.status} /> : <span style={{ fontSize: 11, color: 'var(--fg3)' }}>— chưa có</span>}</div>)}
           {camps && !camps.items.length && <div style={{ color: 'var(--fg3)', fontSize: 13 }}>Chưa có campaign nào.</div>}
         </div>
         {(yt.data || yt.error) && (

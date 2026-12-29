@@ -5,10 +5,24 @@ import { useState } from 'react';
 import { CAMPAIGN_STATUS, CampaignStatusBadge } from '@/components/badges';
 import CampaignFormModal from '@/components/campaigns/CampaignFormModal';
 import { useCrm } from '@/components/CrmProvider';
+import { errorText, send } from '@/lib/api-client';
 import { fmtMoney } from '@/lib/format';
 
 export default function CampaignsPage() {
-  const { campaigns, openModal } = useCrm();
+  const { campaigns, openModal, reloadCampaigns, kocChanged, toast, user } = useCrm();
+  const admin = user?.role === 'admin';
+  const [saving, setSaving] = useState('');
+  async function markList(id: string, is_list: boolean) {
+    setSaving(id);
+    try {
+      await send('PATCH', `/campaigns/${id}`, { is_list });
+      await reloadCampaigns();
+      kocChanged();
+    } catch (e) {
+      toast(errorText(e), 'red');
+    }
+    setSaving('');
+  }
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [brand, setBrand] = useState('');
@@ -46,7 +60,7 @@ export default function CampaignsPage() {
       </div>
       <div className="table-wrap" style={{ padding: '0 24px 24px' }}>
         <table>
-          <thead><tr><th>#</th><th>Campaign</th>{showBrand && <th>Brand</th>}<th>Trạng thái</th><th>KOC</th>{showBudget && <th>Ngân sách</th>}{showDate && <th>Ngày</th>}<th style={{ width: 80 }}>Thao tác</th></tr></thead>
+          <thead><tr><th>#</th><th>Campaign</th>{showBrand && <th>Brand</th>}<th>Trạng thái</th><th>KOC</th>{admin && <th title="Chỉ là list hoặc báo phí: không tính vào số campaign của KOC">Chỉ là list</th>}{showBudget && <th>Ngân sách</th>}{showDate && <th>Ngày</th>}<th style={{ width: 80 }}>Thao tác</th></tr></thead>
           <tbody>
             {list.map((c, index) => (
               <tr key={c.id}>
@@ -55,6 +69,7 @@ export default function CampaignsPage() {
                 {showBrand && <td>{c.brand_name || '—'}</td>}
                 <td><CampaignStatusBadge status={c.status} /></td>
                 <td className="mono" style={{ textAlign: 'center' }}>{c.koc_count || 0}</td>
+                {admin && <td style={{ textAlign: 'center' }}><input type="checkbox" aria-label={`${c.name} chỉ là list`} style={{ width: 'auto' }} checked={!!c.is_list} disabled={!!saving} onChange={(e) => markList(c.id, e.target.checked)} /></td>}
                 {showBudget && <td className="mono">{fmtMoney(c.total_budget) || '—'}</td>}
                 {showDate && <td style={{ fontSize: 12, color: 'var(--fg3)' }}>{c.start_date || '—'}</td>}
                 <td><button className="btn btn-ghost btn-sm" style={{ padding: '4px 8px' }} onClick={() => openModal(<CampaignFormModal key={c.id} id={c.id} />)}>✏️</button></td>

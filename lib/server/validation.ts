@@ -18,6 +18,7 @@ export const channelSchema = z.object({
 });
 
 const kocFields = {
+  channel_kind: z.enum(['person', 'page', 'group']).nullable(),
   name: z.string().trim().min(1).max(200),
   koc_type: z.string().max(30),
   status: KOC_STATUS,
@@ -57,6 +58,7 @@ const campaignFields = {
   start_date: date,
   end_date: date,
   notes: text,
+  is_list: z.boolean(),
 };
 export const campaignCreateSchema = z.object(campaignFields).partial().required({ name: true });
 export const campaignUpdateSchema = z.object(campaignFields).partial();
@@ -80,6 +82,8 @@ export const DOC_MIME: Record<string, string[]> = {
   png: ['image/png'],
   jpg: ['image/jpeg'],
   jpeg: ['image/jpeg'],
+  heic: ['image/heic', 'image/heif'],
+  heif: ['image/heif', 'image/heic'],
 };
 export const DOC_MAX_BYTES = 20 * 1024 * 1024;
 const optId = z.string().uuid().nullable().optional();

@@ -8,7 +8,7 @@ const COLS = 'id,name,koc_type,platform_link,platform_type,followers,phone,email
 /** KOC chưa có giá: không có số tiền, không có hình thức phí, không phải Freecast, không bị chặn. */
 export async function listQuotes(f: { status: string; search: string; page: number }) {
   let q = getSupabase().from(TABLES.koc).select(COLS, { count: 'exact' })
-    .is('fee_type', null).is('cast_tt', null).neq('koc_type', 'freecast').neq('status', 'blacklisted');
+    .is('fee_type', null).is('cast_tt', null).is('cast_hd', null).neq('koc_type', 'freecast').neq('status', 'blacklisted');
   if (f.status === 'todo') q = q.is('quote_status', null);
   else if (f.status) q = q.eq('quote_status', f.status);
   const s = f.search.replace(/[,()"\\{}*%_]/g, ' ').trim().slice(0, 100);

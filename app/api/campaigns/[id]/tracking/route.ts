@@ -10,6 +10,7 @@ export const PATCH = route(async ({ req, params, user }) => {
   const { koc_id, ...patch } = await readBody(req, z.object({
     koc_id: z.string().uuid(),
     video_url: z.string().max(1000).regex(/^https?:\/\//i).nullable().optional(),
+    videos: z.number().int().min(1).max(1000).optional(), rounds: z.number().int().min(1).max(100).optional(),
     air_date: date, views: num, likes: num, comments: num,
     cast_amount: num, advance: num, paid: num, pay_due: date,
     rating: z.number().int().min(1).max(5).nullable().optional(), on_time: z.boolean().nullable().optional(), review: z.string().max(1000).nullable().optional(),

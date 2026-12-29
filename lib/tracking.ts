@@ -5,6 +5,8 @@ export const REVIEW_FIELDS = ['rating', 'on_time', 'review'] as const;
 export const TRACKING_FIELDS = [...RESULT_FIELDS, ...MONEY_FIELDS, ...REVIEW_FIELDS] as const;
 
 export interface Tracking {
+  videos: number;
+  rounds: number;
   cast_amount: number | null;
   video_url: string | null;
   air_date: string | null;

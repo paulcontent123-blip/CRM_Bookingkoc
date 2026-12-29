@@ -38,6 +38,7 @@ export default function KocFormModal({ koc }: { koc?: Koc }) {
     fee_from: koc?.fee_type === 'range' ? String(koc.cast_tt || '') : '',
     fee_max: String(koc?.fee_max || ''),
     fee_note: koc?.fee_note || '',
+    channel_kind: koc?.channel_kind || '',
   }));
   const [rows, setRows] = useState<Row[]>(() => {
     if (!koc) return [emptyRow(0)];
@@ -80,6 +81,7 @@ export default function KocFormModal({ koc }: { koc?: Koc }) {
 
     const data: Partial<Koc> & { name: string } = {
       ...fields,
+      channel_kind: (form.channel_kind || null) as Koc['channel_kind'],
       fee_type: fee_type || null,
       fee_max: range ? to : null,
       fee_note: fee_type === 'deal' ? fee_note.trim() || null : null,
@@ -132,6 +134,14 @@ export default function KocFormModal({ koc }: { koc?: Koc }) {
             <option value="foreign">✈️ Foreign KOC</option>
             <option value="livestream">📡 Livestream</option>
             <option value="model">👑 Hoa hậu/Model</option>
+          </select>
+        </div>
+        <div className="form-group"><label>Dạng kênh</label>
+          <select value={form.channel_kind} onChange={set('channel_kind')}>
+            <option value="">Tự nhận theo link</option>
+            <option value="person">👤 KOC / KOL</option>
+            <option value="page">📄 Fanpage</option>
+            <option value="group">👥 Group</option>
           </select>
         </div>
         <div className="form-group"><label>Khu vực</label>

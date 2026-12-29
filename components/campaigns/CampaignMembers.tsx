@@ -11,6 +11,7 @@ import MemberTracking from './MemberTracking';
 import SuggestKoc from './SuggestKoc';
 import { RatingTag, useRatings, type KocRating } from '@/components/koc/Rating';
 import { STAGES } from '@/lib/stages';
+import { workLabel } from '@/lib/work';
 import type { CampaignMember, Koc } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
 
@@ -86,7 +87,7 @@ export default function CampaignMembers({ campaignId, addOnly }: { campaignId: s
       <div style={heading}>➕ Thêm KOC vào campaign</div>
       <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Gõ ít nhất 2 ký tự: tên, link, SĐT..." />
       {found.map((k) => {
-        const cast = casts[k.id] ?? (k.fee_type ? '' : String(k.cast_tt || ''));
+        const cast = casts[k.id] ?? (k.fee_type ? '' : String(k.cast_tt || k.cast_hd || ''));
         return (
           <div key={k.id} style={line}>
             <Name name={k.name} link={k.platform_link} rating={ratings.get(k.id)} />
@@ -121,6 +122,7 @@ export default function CampaignMembers({ campaignId, addOnly }: { campaignId: s
         <div style={line}>
           <Name name={koc.name} link={koc.platform_link} rating={ratings.get(koc.id)} />
           {koc.status === 'blacklisted' && <KocStatusBadge status={koc.status} />}
+          {(m.videos > 1 || m.rounds > 1) && <span style={{ fontSize: 11, color: 'var(--fg3)', whiteSpace: 'nowrap' }}>{workLabel(m.videos, m.rounds)}</span>}
           <select aria-label={'Tiến độ ' + koc.name} value={status || 'pending'} style={{ width: 140 }} onChange={(e) => setStage(koc.id, e.target.value)}>
             {STAGES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>

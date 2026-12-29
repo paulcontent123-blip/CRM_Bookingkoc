@@ -24,6 +24,16 @@ export async function listShowcases(): Promise<Showcase[]> {
   return data as Showcase[];
 }
 
+export async function kocShowcases(kocId: string) {
+  const links = await getSupabase().from(TABLES.campaignKoc).select('campaign_id').eq('koc_id', kocId);
+  check(links.error);
+  if (!links.data!.length) return [];
+  const { data, error } = await table().select('id,slug,title,brand,published_at').eq('published', true)
+    .in('campaign_id', links.data!.map((l) => l.campaign_id)).order('published_at', { ascending: false });
+  check(error);
+  return data!;
+}
+
 /** Tạo bản nháp từ campaign; đã có bài thì trả về bài cũ. */
 export async function createShowcase(campaignId: string) {
   const old = await table().select('id').eq('campaign_id', campaignId).maybeSingle();

@@ -34,6 +34,15 @@ const RULES: [RegExp, string, string?][] = [
   [/^POST \/api\/users$/, 'Tạo tài khoản'],
   [/^PATCH \/api\/users\/([^/]+)$/, 'Sửa tài khoản', 'users'],
   [/^POST \/api\/import\/sheet$/, 'Nhập KOC từ sheet'],
+  [/^POST \/api\/import\/campaign$/, 'Đồng bộ campaign từ sheet'],
+  [/^POST \/api\/press$/, 'Thêm tờ báo'],
+  [/^PATCH \/api\/press\/([^/]+)$/, 'Sửa tờ báo', 'press_outlets'],
+  [/^DELETE \/api\/press\/([^/]+)$/, 'Xóa tờ báo', 'press_outlets'],
+  [/^POST \/api\/press\/([^/]+)\/rates$/, 'Thêm giá báo chí', 'press_outlets'],
+  [/^PATCH \/api\/press\/rates\/([^/]+)$/, 'Sửa giá báo chí', 'press_rates'],
+  [/^DELETE \/api\/press\/rates\/([^/]+)$/, 'Xóa giá báo chí', 'press_rates'],
+  [/^POST \/api\/identity-files$/, 'Tải ảnh CCCD lên'],
+  [/^DELETE \/api\/identity-files\/([^/]+)$/, 'Xóa ảnh CCCD', 'koc_identity_files'],
   [/^POST \/api\/auth\/password$/, 'Đổi mật khẩu'],
 ];
 
@@ -51,7 +60,7 @@ export async function prepareLog(req: Request, user: SessionUser): Promise<(res:
     let target: string | null = body?.name || body?.title || null;
     if (table && id) {
       const { data } = await getSupabase().from(table).select('*').eq('id', id).maybeSingle();
-      target = data?.name || data?.file_name || data?.title || data?.email || id;
+      target = data?.name || data?.file_name || data?.title || data?.position || data?.email || id;
     }
     return async (res) => {
       if (!res.ok) return;

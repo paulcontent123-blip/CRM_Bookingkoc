@@ -31,8 +31,15 @@ export async function removeSheet(id: string) {
   check((await table().delete().eq('id', id)).error);
 }
 
+/** Kiểm tra sheet lâu chưa xem trước; dừng khi gần hết giờ, phần còn lại để lần chạy sau. */
 export async function checkAllSheets() {
-  const sheets = (await listSheets()).slice(0, 10);
-  for (const s of sheets) check((await table().update({ last_checked: new Date().toISOString(), last_result: await inspect(s.url) }).eq('id', s.id)).error);
-  return { checked: sheets.length };
+  const sheets = (await listSheets()).sort((a, b) => String(a.last_checked || '').localeCompare(String(b.last_checked || '')));
+  const stopAt = Date.now() + 40_000;
+  let checked = 0;
+  for (const s of sheets) {
+    if (Date.now() > stopAt) break;
+    check((await table().update({ last_checked: new Date().toISOString(), last_result: await inspect(s.url) }).eq('id', s.id)).error);
+    checked++;
+  }
+  return { checked, remaining: sheets.length - checked };
 }

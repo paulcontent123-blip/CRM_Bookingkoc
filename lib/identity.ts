@@ -7,6 +7,7 @@ export const IDENTITY_LABELS = {
   address: 'Địa chỉ',
   id_photo_url: 'Ảnh CCCD',
   signature_url: 'Chữ ký mẫu',
+  authorization_url: 'Giấy uỷ quyền',
 } as const;
 
 export type IdentityField = keyof typeof IDENTITY_LABELS;

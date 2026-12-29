@@ -3,11 +3,13 @@
 import { useState } from 'react';
 import { useCrm } from '@/components/CrmProvider';
 import { errorText, send } from '@/lib/api-client';
+import CampaignSync from '@/components/CampaignSync';
+import CccdUpload from '@/components/CccdUpload';
 import SavedSheets from '@/components/SavedSheets';
 import { fmtFollowers, fmtMoney } from '@/lib/format';
 
 interface Change { id: string; name: string; fields: { label: string; old: string | number | null; new: string | number }[] }
-interface Result { tabs: string[]; publicSheet: boolean; update: number; changes: Change[]; conflicts: { name: string; link: string }[]; total: number; add: number; already: number; repeated: number; noLink: number; preview: { name: string; platform_link: string; followers: number | null; cast_tt: number | null }[] }
+interface Result { tabs: string[]; publicSheet: boolean; update: number; changes: Change[]; conflicts: { name: string; link: string }[]; total: number; add: number; already: number; repeated: number; noLink: number; preview: { name: string; platform_link: string; followers: number | null; cast_tt: number | null; cast_hd: number | null }[] }
 
 const show = (v: string | number | null) => (v === null || v === '' ? '—' : typeof v === 'number' ? v.toLocaleString('vi-VN') : v);
 
@@ -47,14 +49,14 @@ export default function ImportPage() {
   return (
     <>
       <div className="page-header">
-        <h1>Đồng bộ KOC từ Google Sheets</h1>
+        <h1>Đồng bộ từ Google Sheets</h1>
         <p>So theo link: KOC mới được thêm, KOC đã có được cập nhật theo sheet sau khi bạn xem trước.</p>
       </div>
       <div style={{ padding: '0 24px 24px' }}>
         <div style={card}>
           <div style={{ fontWeight: 700, marginBottom: 4 }}>Link Google Sheets</div>
           <div style={{ fontSize: 12, color: 'var(--fg2)', marginBottom: 12 }}>
-            Cần có cột <strong>Link</strong> trong 10 dòng đầu. Đọc được: Tên, Followers, Cast TT, Cast HĐ, SĐT, Email, Tài khoản ngân hàng, Họ và tên, Số CCCD, Ngày cấp, Nơi cấp, Địa chỉ, Ảnh CCCD, Chữ ký mẫu. KOC trùng link được cập nhật theo sheet, ô trống giữ nguyên.
+            Cần có cột <strong>Link</strong> trong 10 dòng đầu. Đọc được: Tên, Followers, Cast TT, Cast HĐ (cột chỉ ghi "Cast" được hiểu là Cast HĐ), SĐT, Email, Tài khoản ngân hàng, Họ và tên, Số CCCD, Ngày cấp, Nơi cấp, Địa chỉ, Ảnh CCCD, Chữ ký mẫu, GUQ. KOC trùng link được cập nhật theo sheet, ô trống giữ nguyên.
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <input value={url} onChange={(e) => { setUrl(e.target.value); setPreview(null); setMessage(null); }} placeholder="https://docs.google.com/spreadsheets/d/..." style={{ flex: 1 }} />
@@ -107,10 +109,10 @@ export default function ImportPage() {
               <>
                 <div style={{ maxHeight: '45vh', overflow: 'auto', marginBottom: 12 }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                    <thead><tr>{['Tên', 'Link', 'Followers', 'Cast TT'].map((h) => <th key={h} style={{ ...cell, position: 'sticky', top: 0, background: 'var(--bg-alt)' }}>{h}</th>)}</tr></thead>
+                    <thead><tr>{['Tên', 'Link', 'Followers', 'Cast TT', 'Cast HĐ'].map((h) => <th key={h} style={{ ...cell, position: 'sticky', top: 0, background: 'var(--bg-alt)' }}>{h}</th>)}</tr></thead>
                     <tbody>
                       {preview.preview.map((r) => (
-                        <tr key={r.platform_link}><td style={cell}>{r.name}</td><td style={{ ...cell, overflowWrap: 'anywhere' }}>{r.platform_link}</td><td style={cell}>{fmtFollowers(r.followers) || '—'}</td><td style={cell}>{fmtMoney(r.cast_tt) || '—'}</td></tr>
+                        <tr key={r.platform_link}><td style={cell}>{r.name}</td><td style={{ ...cell, overflowWrap: 'anywhere' }}>{r.platform_link}</td><td style={cell}>{fmtFollowers(r.followers) || '—'}</td><td style={cell}>{fmtMoney(r.cast_tt) || '—'}</td><td style={cell}>{fmtMoney(r.cast_hd) || '—'}</td></tr>
                       ))}
                     </tbody>
                   </table>
@@ -121,6 +123,8 @@ export default function ImportPage() {
           </div>
         )}
         <SavedSheets url={url.trim()} />
+        <CampaignSync />
+        <CccdUpload />
       </div>
     </>
   );

@@ -2,7 +2,9 @@ import 'server-only';
 import { HttpError } from '../api';
 import { getSupabase, TABLES } from '../supabase';
 import { mergeIdentity } from './identity';
+import { moveFiles } from './identity-files';
 import { TRACKING_FIELDS } from '@/lib/tracking';
+import { castOf, videosOf, type Work } from '@/lib/work';
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const check = (error: { message: string } | null) => { if (error) throw new Error(error.message); };
@@ -75,6 +77,29 @@ function buildPatch(keep: Row, gone: Row) {
   return patch;
 }
 
+interface WorkRow { campaign_id: string; koc_id: string; work: Work | null; videos: number; rounds: number; cast_amount: number | null }
+
+/**
+ * Cộng số đợt, số video của bản bị gộp vào bản giữ lại. Đợt giống nhau (cùng một sheet) chỉ tính một lần,
+ * lấy số lớn hơn, vì hai bản trùng thường được tạo từ cùng một dòng.
+ */
+export function combineWork(rows: WorkRow[], keepId: string) {
+  return rows.filter((r) => r.koc_id !== keepId).map((gone) => {
+    const keep = rows.find((r) => r.koc_id === keepId && r.campaign_id === gone.campaign_id);
+    const work: Work = { ...gone.work };
+    for (const [k, r] of Object.entries(keep?.work || {})) work[k] = { v: Math.max(r.v, work[k]?.v || 0), c: r.c ?? work[k]?.c };
+    const more = Object.keys(work).length > Object.keys(keep?.work || {}).length;
+    return {
+      campaign_id: gone.campaign_id,
+      work,
+      videos: Math.max(videosOf(work), keep?.videos || 1, gone.videos),
+      rounds: Math.max(Object.keys(work).length, keep?.rounds || 1, gone.rounds),
+      // Có thêm đợt mới thì cộng tiền các đợt; không thì giữ giá đang có.
+      cast_amount: (more ? castOf(work) : null) ?? keep?.cast_amount ?? gone.cast_amount,
+    };
+  });
+}
+
 export async function mergeKoc(keepId: string, removeIds: string[], userId: string) {
   const db = getSupabase();
   let merged = 0;
@@ -92,7 +117,10 @@ export async function mergeKoc(keepId: string, removeIds: string[], userId: stri
     }
     const tracked = await db.from(TABLES.campaignKoc).select(`campaign_id,${TRACKING_FIELDS.join(',')}`).eq('koc_id', removeId);
     check(tracked.error);
+    const work = await db.from(TABLES.campaignKoc).select('campaign_id,koc_id,work,videos,rounds,cast_amount').in('koc_id', [keepId, removeId]);
+    check(work.error);
     await mergeIdentity(keepId, removeId);
+    await moveFiles(keepId, removeId);
     const { error: e2 } = await db.rpc('merge_koc', { p_keep: keepId, p_remove: removeId, p_patch: buildPatch(keep, gone), p_user: userId });
     check(e2);
     for (const t of (tracked.data || []) as unknown as Record<string, unknown>[]) {
@@ -101,10 +129,15 @@ export async function mergeKoc(keepId: string, removeIds: string[], userId: stri
         check((await db.from(TABLES.campaignKoc).update({ [f]: t[f] }).eq('campaign_id', t.campaign_id as string).eq('koc_id', keepId).is(f, null)).error);
       }
     }
+    for (const w of combineWork(work.data as WorkRow[], keepId)) {
+      const { campaign_id, ...patch } = w;
+      check((await db.from(TABLES.campaignKoc).update(patch).eq('campaign_id', campaign_id).eq('koc_id', keepId)).error);
+    }
     // merge_koc không biết cột phí mới: chuyển sang bản giữ lại nếu bản này chưa có giá.
     if (!keep.fee_type && !keep.cast_tt && gone.fee_type) {
       check((await db.from(TABLES.koc).update({ fee_type: gone.fee_type, cast_tt: gone.cast_tt, fee_max: gone.fee_max, fee_note: gone.fee_note }).eq('id', keepId)).error);
     }
+    if (!keep.channel_kind && gone.channel_kind) check((await db.from(TABLES.koc).update({ channel_kind: gone.channel_kind }).eq('id', keepId)).error);
     merged++;
   }
   return { merged };

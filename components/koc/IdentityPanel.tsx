@@ -1,15 +1,27 @@
 'use client';
 
+import { useState } from 'react';
 import { useCrm } from '@/components/CrmProvider';
+import { api, errorText, send } from '@/lib/api-client';
 import { IDENTITY_FIELDS, IDENTITY_LABELS, type KocIdentity } from '@/lib/identity';
 import { useApi } from '@/lib/use-api';
 
 function Panel({ id }: { id: string }) {
-  const { kocVersion } = useCrm();
+  const { kocVersion, toast } = useCrm();
   const { data, error } = useApi<KocIdentity | null>(`/koc/${id}/identity`, kocVersion);
   if (error) return <div style={{ fontSize: 12, color: 'var(--red)', marginBottom: 10 }}>{error}</div>;
   const rows = IDENTITY_FIELDS.filter((f) => data?.[f]);
-  if (!rows.length) return null;
+  const [version, setVersion] = useState(0);
+  const files = useApi<{ id: string; file_name: string }[]>(`/identity-files?koc_id=${id}`, kocVersion + version).data || [];
+  if (!rows.length && !files.length) return null;
+
+  async function open(fileId: string) {
+    try { window.open((await api<{ url: string }>(`/identity-files/${fileId}`)).url, '_blank', 'noopener'); } catch (e) { toast(errorText(e), 'red'); }
+  }
+  async function remove(fileId: string, name: string) {
+    if (!window.confirm(`XÓA VĨNH VIỄN ảnh "${name}"? Không thể hoàn tác.`)) return;
+    try { await send('DELETE', `/identity-files/${fileId}`); setVersion((v) => v + 1); } catch (e) { toast(errorText(e), 'red'); }
+  }
   return (
     <div style={{ background: 'var(--bg)', borderRadius: 8, padding: '6px 12px', marginBottom: 12 }}>
       <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--fg3)', padding: '4px 0 6px' }}>🪪 Hồ sơ hợp đồng (chỉ admin)</div>
@@ -24,6 +36,13 @@ function Panel({ id }: { id: string }) {
           </div>
         );
       })}
+      {files.map((x) => (
+        <div key={x.id} className="info-row" style={{ gap: 8 }}>
+          <span style={{ flex: 1, overflowWrap: 'anywhere' }}>{x.file_name}</span>
+          <button className="btn btn-ghost btn-xs" onClick={() => open(x.id)}>Xem</button>
+          <button className="btn btn-danger btn-xs" onClick={() => remove(x.id, x.file_name)}>🗑️</button>
+        </div>
+      ))}
     </div>
   );
 }

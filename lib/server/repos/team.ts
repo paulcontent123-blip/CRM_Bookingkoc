@@ -21,7 +21,7 @@ export async function myWork(userId: string) {
   const [campaigns, jobs, kocs] = await Promise.all([
     db().from(TABLES.campaigns).select('id,name,status,end_date').eq('owner_id', userId).order('created_at', { ascending: false }).limit(200),
     db().from('jobs').select('id,title,status,deadline').eq('owner_id', userId).order('deadline', { nullsFirst: false }).limit(200),
-    db().from(TABLES.koc).select('id,name,platform_link,quote_status', { count: 'exact' }).eq('owner_id', userId).is('fee_type', null).is('cast_tt', null).order('name').limit(100),
+    db().from(TABLES.koc).select('id,name,platform_link,quote_status', { count: 'exact' }).eq('owner_id', userId).is('fee_type', null).is('cast_tt', null).is('cast_hd', null).order('name').limit(100),
   ]);
   for (const r of [campaigns, jobs, kocs]) check(r.error);
   return { campaigns: campaigns.data!, jobs: jobs.data!, quotes: kocs.data!, quoteTotal: kocs.count || 0 };
@@ -32,9 +32,9 @@ export async function suggestKoc(campaignId: string, f: { maxCast: number; minFo
   check(taken.error);
   const used = new Set(taken.data!.map((r) => r.koc_id));
   const clean = (v: string) => v.replace(/[,()"\\{}*%_]/g, ' ').trim().slice(0, 100);
-  let q = db().from(TABLES.koc).select('id,name,platform_link,followers,cast_tt,fee_type,region,category').neq('status', 'blacklisted');
+  let q = db().from(TABLES.koc).select('id,name,platform_link,followers,cast_tt,cast_hd,fee_type,region,category').neq('status', 'blacklisted');
   // Có ngân sách thì chỉ lấy KOC đã biết giá trong mức đó, hoặc nhận Free / Mẫu + Affiliate.
-  if (f.maxCast) q = q.or(`and(fee_type.is.null,cast_tt.gt.0,cast_tt.lte.${f.maxCast}),and(fee_type.eq.range,cast_tt.lte.${f.maxCast}),fee_type.in.(free,affiliate)`);
+  if (f.maxCast) q = q.or(`and(fee_type.is.null,cast_tt.gt.0,cast_tt.lte.${f.maxCast}),and(fee_type.is.null,cast_tt.is.null,cast_hd.gt.0,cast_hd.lte.${f.maxCast}),and(fee_type.eq.range,cast_tt.lte.${f.maxCast}),fee_type.in.(free,affiliate)`);
   if (f.minFollowers) q = q.gte('followers', f.minFollowers);
   if (clean(f.region)) q = q.ilike('region', `%${clean(f.region)}%`);
   if (clean(f.category)) q = q.or(`category.ilike."%${clean(f.category)}%",tags.cs.{"${clean(f.category)}"}`);
