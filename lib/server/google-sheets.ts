@@ -16,10 +16,12 @@ const privateKey = () => process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, '\n').t
 const request = (url: string, init?: RequestInit) => fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(20000), ...init })
   .catch(() => { throw new HttpError(502, 'Không kết nối được Google Sheets, hãy thử lại.'); });
 
-async function accessToken() {
+export const hasServiceAccount = () => !!(email() && privateKey());
+
+export async function accessToken(scope = 'https://www.googleapis.com/auth/spreadsheets.readonly') {
   const key = await importPKCS8(privateKey(), 'RS256')
     .catch(() => { throw new HttpError(500, 'GOOGLE_PRIVATE_KEY không đúng định dạng.'); });
-  const assertion = await new SignJWT({ scope: 'https://www.googleapis.com/auth/spreadsheets.readonly' })
+  const assertion = await new SignJWT({ scope })
     .setProtectedHeader({ alg: 'RS256' })
     .setIssuer(email()).setAudience('https://oauth2.googleapis.com/token').setIssuedAt().setExpirationTime('5m')
     .sign(key);
